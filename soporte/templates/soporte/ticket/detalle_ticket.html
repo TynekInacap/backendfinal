@@ -1,0 +1,79 @@
+{% extends 'base.html' %}
+
+{% block title %}Ticket #{{ ticket.pk }}{% endblock %}
+
+{% block content %}
+<div class="breadcrumb"><a href="{% url 'ticket_lista' %}">Tickets</a> / #{{ ticket.pk }}</div>
+
+<section class="hero page-head">
+    <div>
+        <span class="status {{ ticket.status }}">{{ ticket.get_status_display }}</span>
+        <span class="priority {{ ticket.priority }}">Prioridad {{ ticket.get_priority_display }}</span>
+        <h1 style="margin-top: 12px;">#{{ ticket.pk }} · {{ ticket.title }}</h1>
+    </div>
+    <div class="actions">
+        {% if puede_reclamar %}
+            <form method="post" action="{% url 'ticket_reclamar' ticket.pk %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-success">Reclamar ticket</button>
+            </form>
+        {% endif %}
+        {% if puede_editar %}
+            <a class="btn btn-warning" href="{% url 'ticket_editar' ticket.pk %}">Editar</a>
+        {% endif %}
+        {% if puede_eliminar %}
+            <a class="btn btn-danger" href="{% url 'ticket_eliminar' ticket.pk %}">Eliminar</a>
+        {% endif %}
+        <a class="btn btn-secondary" href="{% url 'ticket_lista' %}">Volver al listado</a>
+    </div>
+</section>
+
+<div class="two-col">
+    <div>
+        <section class="panel">
+            <h2>Datos del ticket</h2>
+            <dl class="dl">
+                <dt>Descripción</dt><dd>{{ ticket.description|linebreaksbr }}</dd>
+                <dt>Categoría</dt>
+                <dd>{% if ticket.category %}<a href="{% url 'categoria_detalle' ticket.category.pk %}">{{ ticket.category }}</a>{% else %}Sin categoría{% endif %}</dd>
+                <dt>Solicitante</dt><dd>{{ ticket.created_by }}</dd>
+                <dt>Técnico asignado</dt><dd>{{ ticket.assigned_to.username|default:'Sin asignar' }}</dd>
+                <dt>Creado</dt><dd>{{ ticket.created_at|date:'d/m/Y H:i' }}</dd>
+                <dt>Última actualización</dt><dd>{{ ticket.updated_at|date:'d/m/Y H:i' }}</dd>
+            </dl>
+        </section>
+
+        <section class="panel">
+            <div class="page-head">
+                <h2>Comentarios ({{ comentarios|length }})</h2>
+                <a class="btn btn-primary btn-sm" href="{% url 'comentario_crear' %}?ticket={{ ticket.pk }}">+ Agregar comentario</a>
+            </div>
+            {% for comentario in comentarios %}
+            <div class="comment">
+                <div class="comment-head">
+                    <span><strong>{{ comentario.author }}</strong> · {{ comentario.created_at|date:'d/m/Y H:i' }}</span>
+                    <a href="{% url 'comentario_detalle' comentario.pk %}">Ver</a>
+                </div>
+                {{ comentario.message|linebreaksbr }}
+            </div>
+            {% empty %}
+            <p class="muted">Todavía no hay comentarios.</p>
+            {% endfor %}
+        </section>
+    </div>
+
+    <aside class="panel">
+        <h3>Historial de estados</h3>
+        <ul class="timeline">
+            {% for cambio in historial %}
+            <li>
+                {{ cambio.get_previous_status_display }} → <strong>{{ cambio.get_new_status_display }}</strong><br>
+                <small>{{ cambio.changed_by }} · {{ cambio.changed_at|date:'d/m/Y H:i' }}</small>
+            </li>
+            {% empty %}
+            <li class="muted">Sin cambios registrados.</li>
+            {% endfor %}
+        </ul>
+    </aside>
+</div>
+{% endblock %}

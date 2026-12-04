@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+
+{% block title %}Categoría {{ categoria.name }}{% endblock %}
+
+{% block content %}
+<div class="breadcrumb"><a href="{% url 'categoria_lista' %}">Categorías</a> / {{ categoria.name }}</div>
+
+<section class="hero page-head">
+    <div>
+        {% if categoria.is_active %}<span class="badge">Habilitada</span>{% else %}<span class="badge badge-off">Deshabilitada</span>{% endif %}
+        <h1 style="margin-top: 12px;">{{ categoria.name }}</h1>
+    </div>
+    <div class="actions">
+        {% if role == 'administrador' %}
+            <a class="btn btn-warning" href="{% url 'categoria_editar' categoria.pk %}">Editar</a>
+            <a class="btn btn-danger" href="{% url 'categoria_eliminar' categoria.pk %}">Eliminar</a>
+        {% endif %}
+        <a class="btn btn-secondary" href="{% url 'categoria_lista' %}">Volver al listado</a>
+    </div>
+</section>
+
+<section class="panel">
+    <dl class="dl">
+        <dt>Descripción</dt><dd>{{ categoria.description|default:'Sin descripción'|linebreaksbr }}</dd>
+        <dt>Tickets asociados</dt><dd>{{ categoria.num_tickets }}</dd>
+        <dt>Fecha de creación</dt><dd>{{ categoria.created_at|date:'d/m/Y H:i' }}</dd>
+    </dl>
+</section>
+
+<section class="panel">
+    <h2>Tickets recientes de esta categoría</h2>
+    <div class="table-wrap">
+        <table class="table">
+            <thead><tr><th>ID</th><th>Título</th><th>Estado</th><th>Prioridad</th><th></th></tr></thead>
+            <tbody>
+                {% for ticket in tickets %}
+                <tr>
+                    <td>#{{ ticket.pk }}</td>
+                    <td>{{ ticket.title }}</td>
+                    <td><span class="status {{ ticket.status }}">{{ ticket.get_status_display }}</span></td>
+                    <td><span class="priority {{ ticket.priority }}">{{ ticket.get_priority_display }}</span></td>
+                    <td><a class="btn btn-secondary btn-sm" href="{% url 'ticket_detalle' ticket.pk %}">Ver</a></td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="5" class="muted">No hay tickets en esta categoría.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

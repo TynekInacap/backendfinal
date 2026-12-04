@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if object %}Editar categoría{% else %}Nueva categoría{% endif %}{% endblock %}
+
+{% block content %}
+<div class="breadcrumb">
+    <a href="{% url 'categoria_lista' %}">Categorías</a> /
+    {% if object %}<a href="{% url 'categoria_detalle' object.pk %}">{{ object.name }}</a> / Editar{% else %}Nueva{% endif %}
+</div>
+
+<section class="panel" style="max-width: 760px;">
+    <h1>{% if object %}Editar categoría{% else %}Nueva categoría{% endif %}</h1>
+    <form method="post" novalidate>
+        {% csrf_token %}
+        {% include 'soporte/_campos_formulario.html' %}
+        <div class="actions">
+            <button type="submit" class="btn btn-primary">Guardar</button>
+            <a class="btn btn-secondary" href="{% url 'categoria_lista' %}">Cancelar</a>
+        </div>
+    </form>
+</section>
+{% endblock %}

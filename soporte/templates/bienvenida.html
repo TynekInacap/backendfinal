@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+
+{% block title %}Bienvenida{% endblock %}
+
+{% block content %}
+<section class="hero">
+    <span class="badge">Proyecto 14</span>
+    <h1 style="margin-top: 12px;">Sistema de Tickets de Soporte</h1>
+    <p class="muted" style="font-size: 1.05rem; max-width: 820px;">
+        Plataforma de mesa de ayuda que centraliza la gestión de incidencias: los clientes
+        registran sus problemas, los técnicos los atienden y cada cambio de estado queda
+        registrado para auditoría y seguimiento.
+    </p>
+    <div class="actions">
+        {% if user.is_authenticated %}
+            <a class="btn btn-primary" href="{% url 'dashboard' %}">Ir al dashboard</a>
+            <a class="btn btn-secondary" href="{% url 'ticket_crear' %}">Crear ticket</a>
+        {% else %}
+            <a class="btn btn-primary" href="{% url 'login' %}">Iniciar sesión</a>
+            <a class="btn btn-secondary" href="{% url 'registro' %}">Crear una cuenta</a>
+        {% endif %}
+    </div>
+</section>
+
+<section class="grid">
+    <div class="card">
+        <h3>🎫 Tickets</h3>
+        <p class="muted">Registra incidencias con categoría y prioridad, y sigue su estado desde que se abren hasta que se cierran.</p>
+    </div>
+    <div class="card">
+        <h3>🛠️ Técnicos</h3>
+        <p class="muted">Los técnicos reclaman tickets libres, los gestionan y documentan avances mediante comentarios.</p>
+    </div>
+    <div class="card">
+        <h3>📜 Auditoría</h3>
+        <p class="muted">Cada cambio de estado queda en un historial que no se puede alterar, con fecha y responsable.</p>
+    </div>
+    <div class="card">
+        <h3>📊 Indicadores</h3>
+        <p class="muted">El dashboard resume tickets por estado, prioridad y categoría, junto con la actividad reciente.</p>
+    </div>
+</section>
+
+<section class="panel">
+    <h2>Perfiles de acceso</h2>
+    <div class="table-wrap">
+        <table class="table">
+            <thead>
+                <tr><th>Perfil</th><th>Qué puede hacer</th></tr>
+            </thead>
+            <tbody>
+                <tr><td><strong>Usuario</strong></td><td>Crea tickets, ve solo los suyos, los corrige mientras están abiertos y comenta.</td></tr>
+                <tr><td><strong>Técnico</strong></td><td>Ve todos los tickets, reclama los libres y gestiona estado y prioridad de los asignados.</td></tr>
+                <tr><td><strong>Administrador</strong></td><td>Control total: tickets, categorías, asignaciones y eliminación de registros.</td></tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

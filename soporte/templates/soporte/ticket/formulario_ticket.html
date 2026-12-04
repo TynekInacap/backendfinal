@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if object %}Editar ticket #{{ object.pk }}{% else %}Nuevo ticket{% endif %}{% endblock %}
+
+{% block content %}
+<div class="breadcrumb">
+    <a href="{% url 'ticket_lista' %}">Tickets</a> /
+    {% if object %}<a href="{% url 'ticket_detalle' object.pk %}">#{{ object.pk }}</a> / Editar{% else %}Nuevo{% endif %}
+</div>
+
+<section class="panel" style="max-width: 900px;">
+    <h1>{% if object %}Editar ticket #{{ object.pk }}{% else %}Nuevo ticket{% endif %}</h1>
+    <p class="muted">
+        {% if object %}Modifica los datos y guarda los cambios. Los cambios de estado quedan en el historial.
+        {% else %}Describe la incidencia. El ticket quedará en estado <strong>Abierto</strong> hasta que un técnico lo tome.{% endif %}
+    </p>
+    <form method="post" novalidate>
+        {% csrf_token %}
+        {% include 'soporte/_campos_formulario.html' %}
+        <div class="actions">
+            <button type="submit" class="btn btn-primary">Guardar</button>
+            <a class="btn btn-secondary" href="{% if object %}{% url 'ticket_detalle' object.pk %}{% else %}{% url 'ticket_lista' %}{% endif %}">Cancelar</a>
+        </div>
+    </form>
+</section>
+{% endblock %}

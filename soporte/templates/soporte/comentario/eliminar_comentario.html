@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+
+{% block title %}Eliminar comentario{% endblock %}
+
+{% block content %}
+<section class="panel" style="max-width: 640px; margin: 24px auto;">
+    <h1>Eliminar comentario</h1>
+    <div class="alert alert-warning">
+        ¿Seguro que deseas eliminar este comentario de <strong>{{ comentario.author }}</strong>
+        en el ticket <strong>#{{ comentario.ticket_id }}</strong>?
+    </div>
+    <blockquote class="comment">{{ comentario.message|linebreaksbr }}</blockquote>
+    <form method="post">
+        {% csrf_token %}
+        <div class="actions">
+            <button type="submit" class="btn btn-danger">Sí, eliminar</button>
+            <a class="btn btn-secondary" href="{% url 'comentario_detalle' comentario.pk %}">Cancelar</a>
+        </div>
+    </form>
+</section>
+{% endblock %}

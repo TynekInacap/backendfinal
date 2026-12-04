@@ -1,0 +1,46 @@
+{% extends 'base.html' %}
+
+{% block title %}Historial de estados{% endblock %}
+
+{% block content %}
+<section class="hero">
+    <h1>Historial de estados</h1>
+    <p class="muted">
+        Registro de auditoría generado automáticamente cada vez que un ticket cambia de estado.
+        Es de solo lectura: no se puede crear, editar ni eliminar a mano para que el historial sea confiable.
+    </p>
+</section>
+
+<section class="panel">
+    <div class="table-wrap">
+        <table class="table">
+            <thead>
+                <tr><th>ID</th><th>Ticket</th><th>Estado anterior</th><th>Estado nuevo</th><th>Responsable</th><th>Fecha</th><th></th></tr>
+            </thead>
+            <tbody>
+                {% for registro in registros %}
+                <tr>
+                    <td>{{ registro.pk }}</td>
+                    <td><a href="{% url 'ticket_detalle' registro.ticket_id %}">#{{ registro.ticket_id }} {{ registro.ticket.title|truncatechars:30 }}</a></td>
+                    <td>{% if registro.previous_status %}<span class="status {{ registro.previous_status }}">{{ registro.get_previous_status_display }}</span>{% else %}<span class="muted">Nuevo</span>{% endif %}</td>
+                    <td><span class="status {{ registro.new_status }}">{{ registro.get_new_status_display }}</span></td>
+                    <td>{{ registro.changed_by }}</td>
+                    <td>{{ registro.changed_at|date:'d/m/Y H:i' }}</td>
+                    <td><a class="btn btn-secondary btn-sm" href="{% url 'historial_detalle' registro.pk %}">Ver</a></td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="7" class="muted">No hay cambios registrados.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if is_paginated %}
+    <div class="pagination">
+        {% if page_obj.has_previous %}<a class="btn btn-secondary btn-sm" href="?page={{ page_obj.previous_page_number }}">« Anterior</a>{% endif %}
+        <span class="muted">Página {{ page_obj.number }} de {{ paginator.num_pages }}</span>
+        {% if page_obj.has_next %}<a class="btn btn-secondary btn-sm" href="?page={{ page_obj.next_page_number }}">Siguiente »</a>{% endif %}
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

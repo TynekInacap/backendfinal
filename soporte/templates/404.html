@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+
+{% block title %}Página no encontrada{% endblock %}
+
+{% block content %}
+<section class="panel" style="text-align: center; padding: 48px 24px;">
+    <h1>404 - Página no encontrada</h1>
+    <p class="muted">El recurso solicitado no existe en este servidor.</p>
+    <a class="btn btn-primary" href="{% url 'bienvenida' %}">Volver al inicio</a>
+</section>
+{% endblock %}

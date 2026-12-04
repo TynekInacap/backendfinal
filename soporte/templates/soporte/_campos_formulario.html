@@ -1,0 +1,22 @@
+{% comment %}
+Dibuja los campos de cualquier ModelForm. Los controles HTML (clase, placeholder, rows...)
+vienen definidos en los widgets de soporte/forms.py.
+{% endcomment %}
+{% if form.non_field_errors %}
+    <div class="alert alert-error">{{ form.non_field_errors|join:' ' }}</div>
+{% endif %}
+{% for field in form.hidden_fields %}{{ field }}{% endfor %}
+<div class="form-grid">
+    {% for field in form.visible_fields %}
+    <div class="form-field {% if field.widget_type == 'textarea' %}full{% endif %}">
+        {% if field.widget_type == 'checkbox' %}
+            <label>{{ field }} {{ field.label }}</label>
+        {% else %}
+            {{ field.label_tag }}
+            {{ field }}
+        {% endif %}
+        {% if field.help_text %}<div class="help">{{ field.help_text|safe }}</div>{% endif %}
+        {% if field.errors %}{{ field.errors }}{% endif %}
+    </div>
+    {% endfor %}
+</div>

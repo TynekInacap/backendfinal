@@ -1,0 +1,11 @@
+{% extends 'base.html' %}
+
+{% block title %}Acceso denegado{% endblock %}
+
+{% block content %}
+<section class="panel" style="text-align: center; padding: 48px 24px;">
+    <h1>403 - Acceso denegado</h1>
+    <p class="muted">Tu perfil no tiene permisos para realizar esta acción.</p>
+    <a class="btn btn-primary" href="{% url 'dashboard' %}">Volver al dashboard</a>
+</section>
+{% endblock %}

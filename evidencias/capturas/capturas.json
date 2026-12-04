@@ -1,0 +1,218 @@
+[
+ {
+  "archivo": "01_bienvenida.jpg",
+  "titulo": "Vista pública de bienvenida",
+  "descripcion": "Única vista accesible sin iniciar sesión. GET / responde 200.",
+  "url": "http://127.0.0.1:8001/"
+ },
+ {
+  "archivo": "02_ruta_protegida.jpg",
+  "titulo": "Ruta protegida sin sesión",
+  "descripcion": "Al pedir /tickets/ sin sesión, Django responde 302 y redirige al login (LoginRequiredMixin).",
+  "url": "http://127.0.0.1:8001/login/?next=/tickets/"
+ },
+ {
+  "archivo": "03_login.jpg",
+  "titulo": "Inicio de sesión",
+  "descripcion": "Formulario LoginForm (TextInput y PasswordInput) con los datos del administrador.",
+  "url": "http://127.0.0.1:8001/login/?next=/tickets/"
+ },
+ {
+  "archivo": "04_login_ok.jpg",
+  "titulo": "Sesión iniciada",
+  "descripcion": "POST /login/ responde 302 y redirige a la ruta pedida originalmente (/tickets/).",
+  "url": "http://127.0.0.1:8001/tickets/"
+ },
+ {
+  "archivo": "05_dashboard.jpg",
+  "titulo": "Navegación: Dashboard",
+  "descripcion": "Menú principal → Dashboard con indicadores de gestión.",
+  "url": "http://127.0.0.1:8001/dashboard/"
+ },
+ {
+  "archivo": "06_ticket_listview.jpg",
+  "titulo": "Tickets · ListView",
+  "descripcion": "TicketListView en /tickets/ (menú → Tickets).",
+  "url": "http://127.0.0.1:8001/tickets/"
+ },
+ {
+  "archivo": "07_ticket_listview_filtro.jpg",
+  "titulo": "Tickets · ListView con filtros",
+  "descripcion": "Búsqueda con TicketFiltroForm: los criterios viajan por GET en la URL.",
+  "url": "http://127.0.0.1:8001/tickets/?q=&status=en_proceso&priority=&category=&desde=&hasta="
+ },
+ {
+  "archivo": "08_ticket_detailview.jpg",
+  "titulo": "Tickets · DetailView",
+  "descripcion": "TicketDetailView en /tickets/<pk>/ con datos, comentarios e historial de estados.",
+  "url": "http://127.0.0.1:8001/tickets/2/"
+ },
+ {
+  "archivo": "09_ticket_createview.jpg",
+  "titulo": "Tickets · CreateView (formulario)",
+  "descripcion": "TicketCreateView en /tickets/crear/ con el ModelForm TicketForm completo.",
+  "url": "http://127.0.0.1:8001/tickets/crear/"
+ },
+ {
+  "archivo": "10_ticket_createview_ok.jpg",
+  "titulo": "Tickets · CreateView (registro creado)",
+  "descripcion": "POST /tickets/crear/ responde 302 y redirige al detalle del ticket nuevo con mensaje de éxito.",
+  "url": "http://127.0.0.1:8001/tickets/6/"
+ },
+ {
+  "archivo": "11_ticket_updateview.jpg",
+  "titulo": "Tickets · UpdateView (formulario)",
+  "descripcion": "TicketUpdateView en /tickets/<pk>/editar/: se cambia estado, técnico y prioridad.",
+  "url": "http://127.0.0.1:8001/tickets/6/editar/"
+ },
+ {
+  "archivo": "12_ticket_updateview_ok.jpg",
+  "titulo": "Tickets · UpdateView (registro actualizado)",
+  "descripcion": "POST de edición responde 302; el historial registra el cambio Abierto → En proceso.",
+  "url": "http://127.0.0.1:8001/tickets/6/"
+ },
+ {
+  "archivo": "13_ticket_deleteview.jpg",
+  "titulo": "Tickets · DeleteView (confirmación)",
+  "descripcion": "TicketDeleteView en /tickets/<pk>/eliminar/ pide confirmación antes de borrar.",
+  "url": "http://127.0.0.1:8001/tickets/6/eliminar/"
+ },
+ {
+  "archivo": "14_ticket_deleteview_ok.jpg",
+  "titulo": "Tickets · DeleteView (registro eliminado)",
+  "descripcion": "POST de eliminación responde 302 y vuelve al listado con mensaje de confirmación.",
+  "url": "http://127.0.0.1:8001/tickets/"
+ },
+ {
+  "archivo": "15_categoria_listview.jpg",
+  "titulo": "Categorías · ListView",
+  "descripcion": "CategoriaListView en /categorias/ (menú → Categorías).",
+  "url": "http://127.0.0.1:8001/categorias/"
+ },
+ {
+  "archivo": "16_categoria_detailview.jpg",
+  "titulo": "Categorías · DetailView",
+  "descripcion": "CategoriaDetailView en /categorias/<pk>/ con sus tickets.",
+  "url": "http://127.0.0.1:8001/categorias/1/"
+ },
+ {
+  "archivo": "17_categoria_createview.jpg",
+  "titulo": "Categorías · CreateView (formulario)",
+  "descripcion": "CategoriaCreateView en /categorias/crear/ con el ModelForm TicketCategoryForm.",
+  "url": "http://127.0.0.1:8001/categorias/crear/"
+ },
+ {
+  "archivo": "18_categoria_createview_ok.jpg",
+  "titulo": "Categorías · CreateView (registro creado)",
+  "descripcion": "POST /categorias/crear/ responde 302; la nueva categoría aparece en el listado.",
+  "url": "http://127.0.0.1:8001/categorias/"
+ },
+ {
+  "archivo": "19_categoria_updateview.jpg",
+  "titulo": "Categorías · UpdateView (formulario)",
+  "descripcion": "CategoriaUpdateView en /categorias/<pk>/editar/ con los valores actuales cargados.",
+  "url": "http://127.0.0.1:8001/categorias/5/editar/"
+ },
+ {
+  "archivo": "20_categoria_updateview_ok.jpg",
+  "titulo": "Categorías · UpdateView (registro actualizado)",
+  "descripcion": "POST de edición responde 302 y vuelve al listado con mensaje de éxito.",
+  "url": "http://127.0.0.1:8001/categorias/"
+ },
+ {
+  "archivo": "21_categoria_cambiar_estado.jpg",
+  "titulo": "Categorías · Eliminado lógico",
+  "descripcion": "CategoriaCambiarEstadoView (POST /categorias/<pk>/cambiar_estado/) deshabilita sin borrar.",
+  "url": "http://127.0.0.1:8001/categorias/"
+ },
+ {
+  "archivo": "22_categoria_deleteview.jpg",
+  "titulo": "Categorías · DeleteView (confirmación)",
+  "descripcion": "CategoriaDeleteView en /categorias/<pk>/eliminar/ pide confirmación.",
+  "url": "http://127.0.0.1:8001/categorias/5/eliminar/"
+ },
+ {
+  "archivo": "23_categoria_deleteview_ok.jpg",
+  "titulo": "Categorías · DeleteView (registro eliminado)",
+  "descripcion": "POST de eliminación responde 302; la categoría ya no aparece en el listado.",
+  "url": "http://127.0.0.1:8001/categorias/"
+ },
+ {
+  "archivo": "24_comentario_listview.jpg",
+  "titulo": "Comentarios · ListView",
+  "descripcion": "ComentarioListView en /comentarios/ (menú → Comentarios).",
+  "url": "http://127.0.0.1:8001/comentarios/"
+ },
+ {
+  "archivo": "25_comentario_createview.jpg",
+  "titulo": "Comentarios · CreateView (formulario)",
+  "descripcion": "ComentarioCreateView en /comentarios/crear/ con el ModelForm TicketCommentForm.",
+  "url": "http://127.0.0.1:8001/comentarios/crear/"
+ },
+ {
+  "archivo": "26_comentario_createview_ok.jpg",
+  "titulo": "Comentarios · CreateView (registro creado)",
+  "descripcion": "POST /comentarios/crear/ responde 302 y redirige al ticket, donde aparece el comentario.",
+  "url": "http://127.0.0.1:8001/tickets/1/"
+ },
+ {
+  "archivo": "27_comentario_detailview.jpg",
+  "titulo": "Comentarios · DetailView",
+  "descripcion": "ComentarioDetailView en /comentarios/<pk>/.",
+  "url": "http://127.0.0.1:8001/comentarios/5/"
+ },
+ {
+  "archivo": "28_comentario_updateview.jpg",
+  "titulo": "Comentarios · UpdateView (formulario)",
+  "descripcion": "ComentarioUpdateView en /comentarios/<pk>/editar/ (solo se edita el mensaje).",
+  "url": "http://127.0.0.1:8001/comentarios/5/editar/"
+ },
+ {
+  "archivo": "29_comentario_updateview_ok.jpg",
+  "titulo": "Comentarios · UpdateView (registro actualizado)",
+  "descripcion": "POST de edición responde 302 y vuelve al detalle con el mensaje actualizado.",
+  "url": "http://127.0.0.1:8001/comentarios/5/"
+ },
+ {
+  "archivo": "30_comentario_deleteview.jpg",
+  "titulo": "Comentarios · DeleteView (confirmación)",
+  "descripcion": "ComentarioDeleteView en /comentarios/<pk>/eliminar/ pide confirmación.",
+  "url": "http://127.0.0.1:8001/comentarios/5/eliminar/"
+ },
+ {
+  "archivo": "31_comentario_deleteview_ok.jpg",
+  "titulo": "Comentarios · DeleteView (registro eliminado)",
+  "descripcion": "POST de eliminación responde 302 y vuelve al ticket con mensaje de confirmación.",
+  "url": "http://127.0.0.1:8001/tickets/1/"
+ },
+ {
+  "archivo": "32_historial_listview.jpg",
+  "titulo": "Historial · ListView (solo lectura)",
+  "descripcion": "HistorialListView en /historial/; los registros se generan automáticamente (ver justificación en README).",
+  "url": "http://127.0.0.1:8001/historial/"
+ },
+ {
+  "archivo": "33_historial_detailview.jpg",
+  "titulo": "Historial · DetailView",
+  "descripcion": "HistorialDetailView en /historial/<pk>/.",
+  "url": "http://127.0.0.1:8001/historial/1/"
+ },
+ {
+  "archivo": "34_api_rest.jpg",
+  "titulo": "API REST (acumulativa)",
+  "descripcion": "Raíz del DefaultRouter de Django REST Framework en /api/.",
+  "url": "http://127.0.0.1:8001/api/"
+ },
+ {
+  "archivo": "35_pagina_404.jpg",
+  "titulo": "Página 404 genérica",
+  "descripcion": "Una ruta inexistente muestra la página 404 propia (código 404).",
+  "url": "http://127.0.0.1:8001/ruta-que-no-existe/"
+ },
+ {
+  "archivo": "36_logout.jpg",
+  "titulo": "Cierre de sesión",
+  "descripcion": "POST /logout/ responde 302 y vuelve a la vista pública de bienvenida.",
+  "url": "http://127.0.0.1:8001/"
+ }
+]

@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+
+{% block title %}Categorías{% endblock %}
+
+{% block content %}
+<section class="hero page-head">
+    <div>
+        <h1>Categorías</h1>
+        <p class="muted">Clasificación de las incidencias. Una categoría deshabilitada no aparece al crear tickets, pero se conserva.</p>
+    </div>
+    {% if role == 'administrador' %}
+        <a class="btn btn-primary" href="{% url 'categoria_crear' %}">+ Nueva categoría</a>
+    {% endif %}
+</section>
+
+<section class="panel">
+    <div class="table-wrap">
+        <table class="table">
+            <thead>
+                <tr><th>Nombre</th><th>Descripción</th><th>Tickets</th><th>Estado</th><th>Acciones</th></tr>
+            </thead>
+            <tbody>
+                {% for categoria in categorias %}
+                <tr>
+                    <td><a href="{% url 'categoria_detalle' categoria.pk %}">{{ categoria.name }}</a></td>
+                    <td>{{ categoria.description|default:'—'|truncatechars:70 }}</td>
+                    <td>{{ categoria.num_tickets }}</td>
+                    <td>
+                        {% if categoria.is_active %}<span class="badge">Habilitada</span>
+                        {% else %}<span class="badge badge-off">Deshabilitada</span>{% endif %}
+                    </td>
+                    <td class="acciones">
+                        <a class="btn btn-secondary btn-sm" href="{% url 'categoria_detalle' categoria.pk %}">Ver</a>
+                        {% if role == 'administrador' %}
+                            <a class="btn btn-warning btn-sm" href="{% url 'categoria_editar' categoria.pk %}">Editar</a>
+                            <form method="post" action="{% url 'categoria_cambiar_estado' categoria.pk %}">
+                                {% csrf_token %}
+                                {% if categoria.is_active %}
+                                    <input type="hidden" name="is_active" value="false">
+                                    <button type="submit" class="btn btn-secondary btn-sm">Deshabilitar</button>
+                                {% else %}
+                                    <input type="hidden" name="is_active" value="true">
+                                    <button type="submit" class="btn btn-success btn-sm">Habilitar</button>
+                                {% endif %}
+                            </form>
+                            <a class="btn btn-danger btn-sm" href="{% url 'categoria_eliminar' categoria.pk %}">Eliminar</a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="5" class="muted">No hay categorías registradas.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

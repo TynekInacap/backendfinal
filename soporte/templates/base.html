@@ -1,0 +1,50 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Sistema de Tickets{% endblock %} | Mesa de Ayuda</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎫</text></svg>">
+    <link rel="stylesheet" href="{% static 'css/estilos.css' %}">
+    {% block estilos %}{% endblock %}
+</head>
+<body>
+    <div class="app-shell">
+        <header class="topbar">
+            <a class="brand" href="{% url 'bienvenida' %}">🎫 Mesa de Ayuda</a>
+            {% with ruta=request.resolver_match.url_name|default:'' %}
+            <nav class="nav">
+                <a class="nav-link {% if ruta == 'bienvenida' %}activo{% endif %}" href="{% url 'bienvenida' %}">Inicio</a>
+                {% if user.is_authenticated %}
+                    <a class="nav-link {% if ruta == 'dashboard' %}activo{% endif %}" href="{% url 'dashboard' %}">Dashboard</a>
+                    <a class="nav-link {% if 'ticket_' in ruta %}activo{% endif %}" href="{% url 'ticket_lista' %}">Tickets</a>
+                    <a class="nav-link {% if 'categoria_' in ruta %}activo{% endif %}" href="{% url 'categoria_lista' %}">Categorías</a>
+                    <a class="nav-link {% if 'comentario_' in ruta %}activo{% endif %}" href="{% url 'comentario_lista' %}">Comentarios</a>
+                    <a class="nav-link {% if 'historial_' in ruta %}activo{% endif %}" href="{% url 'historial_lista' %}">Historial</a>
+                    <span class="nav-user">{{ user.username }} · <span class="badge">{{ role_label }}</span></span>
+                    <form method="post" action="{% url 'logout' %}">
+                        {% csrf_token %}
+                        <button type="submit" class="btn btn-secondary btn-sm">Cerrar sesión</button>
+                    </form>
+                {% else %}
+                    <a class="nav-link {% if ruta == 'login' %}activo{% endif %}" href="{% url 'login' %}">Iniciar sesión</a>
+                    <a class="btn btn-primary btn-sm" href="{% url 'registro' %}">Crear cuenta</a>
+                {% endif %}
+            </nav>
+            {% endwith %}
+        </header>
+
+        {% if messages %}
+            {% for message in messages %}
+                <div class="alert alert-{{ message.tags|default:'info' }}">{{ message }}</div>
+            {% endfor %}
+        {% endif %}
+
+        {% block content %}{% endblock %}
+
+        <footer class="footer">Proyecto 14 · Sistema de Tickets de Soporte · Programación Backend - INACAP 2026</footer>
+    </div>
+    {% block script %}{% endblock %}
+</body>
+</html>

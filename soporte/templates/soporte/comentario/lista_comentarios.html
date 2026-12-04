@@ -1,0 +1,51 @@
+{% extends 'base.html' %}
+
+{% block title %}Comentarios{% endblock %}
+
+{% block content %}
+<section class="hero page-head">
+    <div>
+        <h1>Comentarios</h1>
+        <p class="muted">Seguimiento escrito de los tickets: avances, soluciones y solicitudes de información.</p>
+    </div>
+    <a class="btn btn-primary" href="{% url 'comentario_crear' %}">+ Nuevo comentario</a>
+</section>
+
+<section class="panel">
+    <div class="table-wrap">
+        <table class="table">
+            <thead>
+                <tr><th>ID</th><th>Ticket</th><th>Autor</th><th>Mensaje</th><th>Fecha</th><th>Acciones</th></tr>
+            </thead>
+            <tbody>
+                {% for comentario in comentarios %}
+                <tr>
+                    <td>{{ comentario.pk }}</td>
+                    <td><a href="{% url 'ticket_detalle' comentario.ticket_id %}">#{{ comentario.ticket_id }} {{ comentario.ticket.title|truncatechars:30 }}</a></td>
+                    <td>{{ comentario.author }}</td>
+                    <td>{{ comentario.message|truncatechars:60 }}</td>
+                    <td>{{ comentario.created_at|date:'d/m/Y H:i' }}</td>
+                    <td class="acciones">
+                        <a class="btn btn-secondary btn-sm" href="{% url 'comentario_detalle' comentario.pk %}">Ver</a>
+                        {% if role == 'administrador' or comentario.author == user.username %}
+                            <a class="btn btn-warning btn-sm" href="{% url 'comentario_editar' comentario.pk %}">Editar</a>
+                            <a class="btn btn-danger btn-sm" href="{% url 'comentario_eliminar' comentario.pk %}">Eliminar</a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="6" class="muted">No hay comentarios.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if is_paginated %}
+    <div class="pagination">
+        {% if page_obj.has_previous %}<a class="btn btn-secondary btn-sm" href="?page={{ page_obj.previous_page_number }}">« Anterior</a>{% endif %}
+        <span class="muted">Página {{ page_obj.number }} de {{ paginator.num_pages }}</span>
+        {% if page_obj.has_next %}<a class="btn btn-secondary btn-sm" href="?page={{ page_obj.next_page_number }}">Siguiente »</a>{% endif %}
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

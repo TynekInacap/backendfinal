@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if object %}Editar comentario{% else %}Nuevo comentario{% endif %}{% endblock %}
+
+{% block content %}
+<div class="breadcrumb">
+    <a href="{% url 'comentario_lista' %}">Comentarios</a> / {% if object %}Editar{% else %}Nuevo{% endif %}
+</div>
+
+<section class="panel" style="max-width: 760px;">
+    <h1>{% if object %}Editar comentario{% else %}Nuevo comentario{% endif %}</h1>
+    {% if object %}
+        <p class="muted">Ticket <a href="{% url 'ticket_detalle' object.ticket_id %}">#{{ object.ticket_id }} · {{ object.ticket.title }}</a></p>
+    {% endif %}
+    <form method="post" novalidate>
+        {% csrf_token %}
+        {% include 'soporte/_campos_formulario.html' %}
+        <div class="actions">
+            <button type="submit" class="btn btn-primary">Guardar</button>
+            <a class="btn btn-secondary" href="{% if object %}{% url 'comentario_detalle' object.pk %}{% else %}{% url 'comentario_lista' %}{% endif %}">Cancelar</a>
+        </div>
+    </form>
+</section>
+{% endblock %}

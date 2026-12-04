@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+
+{% block title %}Comentario {{ comentario.pk }}{% endblock %}
+
+{% block content %}
+<div class="breadcrumb"><a href="{% url 'comentario_lista' %}">Comentarios</a> / {{ comentario.pk }}</div>
+
+<section class="hero page-head">
+    <div>
+        <h1>Comentario de {{ comentario.author }}</h1>
+        <p class="muted">En el ticket <a href="{% url 'ticket_detalle' comentario.ticket_id %}">#{{ comentario.ticket_id }} · {{ comentario.ticket.title }}</a></p>
+    </div>
+    <div class="actions">
+        {% if puede_editar %}
+            <a class="btn btn-warning" href="{% url 'comentario_editar' comentario.pk %}">Editar</a>
+            <a class="btn btn-danger" href="{% url 'comentario_eliminar' comentario.pk %}">Eliminar</a>
+        {% endif %}
+        <a class="btn btn-secondary" href="{% url 'ticket_detalle' comentario.ticket_id %}">Ir al ticket</a>
+        <a class="btn btn-secondary" href="{% url 'comentario_lista' %}">Volver al listado</a>
+    </div>
+</section>
+
+<section class="panel">
+    <dl class="dl">
+        <dt>Autor</dt><dd>{{ comentario.author }}</dd>
+        <dt>Fecha</dt><dd>{{ comentario.created_at|date:'d/m/Y H:i' }}</dd>
+        <dt>Mensaje</dt><dd>{{ comentario.message|linebreaksbr }}</dd>
+    </dl>
+</section>
+{% endblock %}

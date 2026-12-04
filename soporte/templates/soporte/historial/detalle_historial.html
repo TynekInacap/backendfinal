@@ -1,0 +1,25 @@
+{% extends 'base.html' %}
+
+{% block title %}Cambio de estado {{ registro.pk }}{% endblock %}
+
+{% block content %}
+<div class="breadcrumb"><a href="{% url 'historial_lista' %}">Historial</a> / {{ registro.pk }}</div>
+
+<section class="hero page-head">
+    <h1>Cambio de estado #{{ registro.pk }}</h1>
+    <div class="actions">
+        <a class="btn btn-secondary" href="{% url 'ticket_detalle' registro.ticket_id %}">Ir al ticket</a>
+        <a class="btn btn-secondary" href="{% url 'historial_lista' %}">Volver al historial</a>
+    </div>
+</section>
+
+<section class="panel">
+    <dl class="dl">
+        <dt>Ticket</dt><dd><a href="{% url 'ticket_detalle' registro.ticket_id %}">#{{ registro.ticket_id }} · {{ registro.ticket.title }}</a></dd>
+        <dt>Estado anterior</dt><dd>{{ registro.get_previous_status_display }}</dd>
+        <dt>Estado nuevo</dt><dd><span class="status {{ registro.new_status }}">{{ registro.get_new_status_display }}</span></dd>
+        <dt>Responsable</dt><dd>{{ registro.changed_by }}</dd>
+        <dt>Fecha del cambio</dt><dd>{{ registro.changed_at|date:'d/m/Y H:i:s' }}</dd>
+    </dl>
+</section>
+{% endblock %}

@@ -1,0 +1,81 @@
+{% extends 'base.html' %}
+
+{% block title %}Tickets{% endblock %}
+
+{% block content %}
+<section class="hero page-head">
+    <div>
+        <h1>Tickets</h1>
+        <p class="muted">
+            {% if role == 'usuario' %}Tus solicitudes de soporte.{% else %}Todas las incidencias registradas en la mesa de ayuda.{% endif %}
+        </p>
+    </div>
+    <a class="btn btn-primary" href="{% url 'ticket_crear' %}">+ Nuevo ticket</a>
+</section>
+
+<section class="panel">
+    <form method="get" class="filtros">
+        {% for field in filtro %}
+        <div>
+            {{ field.label_tag }}{{ field }}
+            {% if field.errors %}{{ field.errors }}{% endif %}
+        </div>
+        {% endfor %}
+        <div class="actions" style="margin: 0;">
+            <button type="submit" class="btn btn-primary">Filtrar</button>
+            <a class="btn btn-secondary" href="{% url 'ticket_lista' %}">Limpiar</a>
+        </div>
+    </form>
+</section>
+
+<section class="panel">
+    <p class="muted" style="margin-top: 0;">{{ paginator.count }} ticket{{ paginator.count|pluralize }} encontrado{{ paginator.count|pluralize }}.</p>
+    <div class="table-wrap">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>ID</th><th>Título</th><th>Categoría</th><th>Estado</th><th>Prioridad</th>
+                    <th>Solicitante</th><th>Técnico</th><th>Fecha</th><th>Acciones</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for ticket in tickets %}
+                <tr>
+                    <td>#{{ ticket.pk }}</td>
+                    <td><a href="{% url 'ticket_detalle' ticket.pk %}">{{ ticket.title }}</a></td>
+                    <td>{{ ticket.category|default:'—' }}</td>
+                    <td><span class="status {{ ticket.status }}">{{ ticket.get_status_display }}</span></td>
+                    <td><span class="priority {{ ticket.priority }}">{{ ticket.get_priority_display }}</span></td>
+                    <td>{{ ticket.created_by }}</td>
+                    <td>{{ ticket.assigned_to.username|default:'Sin asignar' }}</td>
+                    <td>{{ ticket.created_at|date:'d/m/Y H:i' }}</td>
+                    <td class="acciones">
+                        <a class="btn btn-secondary btn-sm" href="{% url 'ticket_detalle' ticket.pk %}">Ver</a>
+                        {% if role == 'administrador' or role == 'tecnico' and ticket.assigned_to_id == user.pk or role == 'usuario' and ticket.status == 'abierto' and not ticket.assigned_to_id %}
+                            <a class="btn btn-warning btn-sm" href="{% url 'ticket_editar' ticket.pk %}">Editar</a>
+                        {% endif %}
+                        {% if role == 'administrador' %}
+                            <a class="btn btn-danger btn-sm" href="{% url 'ticket_eliminar' ticket.pk %}">Eliminar</a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="9" class="muted">No se encontraron tickets.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if is_paginated %}
+    <div class="pagination">
+        {% if page_obj.has_previous %}
+            <a class="btn btn-secondary btn-sm" href="{% querystring page=page_obj.previous_page_number %}">« Anterior</a>
+        {% endif %}
+        <span class="muted">Página {{ page_obj.number }} de {{ paginator.num_pages }}</span>
+        {% if page_obj.has_next %}
+            <a class="btn btn-secondary btn-sm" href="{% querystring page=page_obj.next_page_number %}">Siguiente »</a>
+        {% endif %}
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

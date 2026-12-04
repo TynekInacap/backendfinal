@@ -1,0 +1,23 @@
+{% extends 'base.html' %}
+
+{% block title %}Eliminar categoría{% endblock %}
+
+{% block content %}
+<section class="panel" style="max-width: 640px; margin: 24px auto;">
+    <h1>Eliminar categoría</h1>
+    <div class="alert alert-warning">
+        ¿Seguro que deseas eliminar la categoría <strong>{{ categoria.name }}</strong>?
+        {% if categoria.num_tickets %}
+            Sus {{ categoria.num_tickets }} ticket(s) no se borran: quedarán <strong>sin categoría</strong>.
+        {% endif %}
+        Si solo quieres dejar de usarla, puedes <em>deshabilitarla</em> desde el listado.
+    </div>
+    <form method="post">
+        {% csrf_token %}
+        <div class="actions">
+            <button type="submit" class="btn btn-danger">Sí, eliminar</button>
+            <a class="btn btn-secondary" href="{% url 'categoria_lista' %}">Cancelar</a>
+        </div>
+    </form>
+</section>
+{% endblock %}

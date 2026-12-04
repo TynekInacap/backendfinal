@@ -1,0 +1,21 @@
+{% extends 'base.html' %}
+
+{% block title %}Eliminar ticket #{{ ticket.pk }}{% endblock %}
+
+{% block content %}
+<section class="panel" style="max-width: 640px; margin: 24px auto;">
+    <h1>Eliminar ticket</h1>
+    <div class="alert alert-warning">
+        ¿Seguro que deseas eliminar el ticket <strong>#{{ ticket.pk }} · {{ ticket.title }}</strong>?
+        También se eliminarán sus {{ ticket.comments.count }} comentario(s) y su historial de estados.
+        Esta acción no se puede deshacer.
+    </div>
+    <form method="post">
+        {% csrf_token %}
+        <div class="actions">
+            <button type="submit" class="btn btn-danger">Sí, eliminar</button>
+            <a class="btn btn-secondary" href="{% url 'ticket_detalle' ticket.pk %}">Cancelar</a>
+        </div>
+    </form>
+</section>
+{% endblock %}

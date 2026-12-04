@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+
+{% block title %}Iniciar sesión{% endblock %}
+
+{% block content %}
+<section class="panel" style="max-width: 460px; margin: 24px auto;">
+    <h1>Iniciar sesión</h1>
+    <p class="muted">Ingresa con tu cuenta para gestionar tickets.</p>
+    <form method="post" action="{% url 'login' %}">
+        {% csrf_token %}
+        {% if form.errors %}
+            <div class="alert alert-error">Tu nombre de usuario y contraseña no coinciden. Inténtalo nuevamente.</div>
+        {% endif %}
+        <div class="form-field">{{ form.username.label_tag }}{{ form.username }}</div>
+        <div class="form-field">{{ form.password.label_tag }}{{ form.password }}</div>
+        <input type="hidden" name="next" value="{{ next }}">
+        <div class="actions">
+            <button type="submit" class="btn btn-primary">Ingresar</button>
+            <a class="btn btn-secondary" href="{% url 'bienvenida' %}">Volver</a>
+        </div>
+    </form>
+    <p class="muted" style="margin-top: 18px;">¿No tienes cuenta? <a href="{% url 'registro' %}">Regístrate aquí</a>.</p>
+</section>
+{% endblock %}

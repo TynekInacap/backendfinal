@@ -1,0 +1,89 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block content %}
+<section class="hero page-head">
+    <div>
+        <span class="badge">{{ role_label }}</span>
+        <h1 style="margin-top: 12px;">Dashboard</h1>
+        <p class="muted">Hola {{ user.get_full_name|default:user.username }}. Este es el resumen de los tickets de tu perfil.</p>
+    </div>
+    <div class="actions">
+        <a class="btn btn-primary" href="{% url 'ticket_crear' %}">+ Nuevo ticket</a>
+        <a class="btn btn-secondary" href="{% url 'ticket_lista' %}">Ver todos los tickets</a>
+    </div>
+</section>
+
+<section class="grid">
+    <div class="card"><div class="muted">Total de tickets</div><div class="kpi">{{ stats.total }}</div></div>
+    <div class="card"><div class="muted">Abiertos</div><div class="kpi" style="color: var(--success);">{{ stats.abiertos }}</div></div>
+    <div class="card"><div class="muted">En proceso</div><div class="kpi" style="color: var(--warning);">{{ stats.en_proceso }}</div></div>
+    <div class="card"><div class="muted">Pendientes</div><div class="kpi" style="color: #b86900;">{{ stats.pendientes }}</div></div>
+    <div class="card"><div class="muted">Resueltos / cerrados</div><div class="kpi">{{ stats.resueltos }}</div></div>
+    <div class="card"><div class="muted">Sin técnico asignado</div><div class="kpi" style="color: var(--danger);">{{ stats.sin_asignar }}</div></div>
+</section>
+
+<div class="two-col">
+    <section class="panel">
+        <h2>Últimos tickets</h2>
+        <div class="table-wrap">
+            <table class="table">
+                <thead>
+                    <tr><th>ID</th><th>Título</th><th>Estado</th><th>Prioridad</th><th></th></tr>
+                </thead>
+                <tbody>
+                    {% for ticket in tickets %}
+                    <tr>
+                        <td>#{{ ticket.pk }}</td>
+                        <td>{{ ticket.title }}</td>
+                        <td><span class="status {{ ticket.status }}">{{ ticket.get_status_display }}</span></td>
+                        <td><span class="priority {{ ticket.priority }}">{{ ticket.get_priority_display }}</span></td>
+                        <td><a class="btn btn-secondary btn-sm" href="{% url 'ticket_detalle' ticket.pk %}">Ver</a></td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="5" class="muted">Aún no hay tickets.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <aside>
+        <section class="panel">
+            <h3>Por categoría</h3>
+            <table class="table">
+                {% for fila in por_categoria %}
+                <tr><td>{{ fila.category__name|default:'Sin categoría' }}</td><td><strong>{{ fila.total }}</strong></td></tr>
+                {% empty %}
+                <tr><td class="muted">Sin datos.</td></tr>
+                {% endfor %}
+            </table>
+        </section>
+        <section class="panel">
+            <h3>Por prioridad</h3>
+            <table class="table">
+                {% for fila in por_prioridad %}
+                <tr><td><span class="priority {{ fila.clave }}">{{ fila.nombre }}</span></td><td><strong>{{ fila.total }}</strong></td></tr>
+                {% empty %}
+                <tr><td class="muted">Sin datos.</td></tr>
+                {% endfor %}
+            </table>
+        </section>
+        <section class="panel">
+            <h3>Actividad reciente</h3>
+            <ul class="timeline">
+                {% for cambio in actividad %}
+                <li>
+                    <a href="{% url 'ticket_detalle' cambio.ticket_id %}">#{{ cambio.ticket_id }}</a>
+                    {{ cambio.get_previous_status_display }} → <strong>{{ cambio.get_new_status_display }}</strong><br>
+                    <small>{{ cambio.changed_by }} · {{ cambio.changed_at|date:'d/m/Y H:i' }}</small>
+                </li>
+                {% empty %}
+                <li class="muted">Sin actividad.</li>
+                {% endfor %}
+            </ul>
+        </section>
+    </aside>
+</div>
+{% endblock %}
