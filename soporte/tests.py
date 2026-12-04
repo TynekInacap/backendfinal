@@ -251,6 +251,11 @@ class ApiTests(BaseSoporteTest):
     def test_api_requiere_autenticacion(self):
         self.assertIn(self.client.get('/api/tickets/').status_code, (401, 403))
 
+    def test_indice_api_requiere_autenticacion(self):
+        self.assertIn(self.client.get('/api/').status_code, (401, 403))
+        self.client.force_login(self.usuario)
+        self.assertEqual(self.client.get('/api/').status_code, 200)
+
     def test_api_lista_tickets(self):
         self.client.force_login(self.usuario)
         self.assertEqual(self.client.get('/api/tickets/').status_code, 200)

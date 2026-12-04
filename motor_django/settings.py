@@ -142,6 +142,17 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'
 # Autenticación y sesión
 
 LOGIN_URL = 'login'
+
+# API REST: toda la API (incluido el índice /api/) exige sesión iniciada.
+# La única vista pública de la aplicación es la página de bienvenida.
+REST_FRAMEWORK = {
+    'DEFAULT_AUTHENTICATION_CLASSES': [
+        'rest_framework.authentication.SessionAuthentication',
+    ],
+    'DEFAULT_PERMISSION_CLASSES': [
+        'rest_framework.permissions.IsAuthenticated',
+    ],
+}
 LOGIN_REDIRECT_URL = 'dashboard'
 LOGOUT_REDIRECT_URL = 'bienvenida'
 
