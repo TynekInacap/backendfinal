@@ -1,5 +1,5 @@
 from django.contrib.auth import get_user_model
-from django.contrib.auth.models import Group
+from django.contrib.auth.models import Group, Permission
 from django.test import TestCase
 from django.urls import reverse
 
@@ -282,3 +282,161 @@ class ApiTests(BaseSoporteTest):
         self.assertEqual(self.client.post('/api/categories/', {'name': 'X'}).status_code, 403)
         self.client.force_login(self.admin)
         self.assertEqual(self.client.post('/api/categories/', {'name': 'X'}).status_code, 201)
+
+
+# ===========================================================================
+# Evaluación 4: autenticación, sesiones, permisos, grupos y OpenAPI
+# ===========================================================================
+
+class AutenticacionYSesionTests(BaseSoporteTest):
+    def test_login_redirige_al_dashboard_y_guarda_datos_en_sesion(self):
+        response = self.client.post(reverse('login'), {'username': 'usuario', 'password': 'usuario123'})
+        self.assertRedirects(response, reverse('dashboard'), fetch_redirect_response=False)
+        self.assertIn('inicio_sesion', self.client.session)
+        self.client.get(reverse('dashboard'))
+        self.client.get(reverse('dashboard'))
+        self.assertEqual(self.client.session['visitas_dashboard'], 2)
+
+    def test_login_incorrecto_no_inicia_sesion(self):
+        response = self.client.post(reverse('login'), {'username': 'usuario', 'password': 'mala'})
+        self.assertEqual(response.status_code, 200)
+        self.assertNotIn('_auth_user_id', self.client.session)
+
+    def test_logout_cierra_sesion_y_redirige(self):
+        self.client.force_login(self.usuario)
+        response = self.client.post(reverse('logout'))
+        self.assertRedirects(response, reverse('bienvenida'))
+        self.assertNotIn('_auth_user_id', self.client.session)
+        self.assertRedirects(self.client.get(reverse('dashboard')), f"{reverse('login')}?next={reverse('dashboard')}")
+
+    def test_logout_por_get_no_esta_permitido(self):
+        self.client.force_login(self.usuario)
+        self.assertEqual(self.client.get(reverse('logout')).status_code, 405)
+
+
+class PermisosPorGrupoTests(BaseSoporteTest):
+    def test_grupos_base_tienen_permisos_crud(self):
+        self.assertTrue(self.usuario.has_perm('soporte.add_ticket'))
+        self.assertFalse(self.usuario.has_perm('soporte.delete_ticket'))
+        self.assertFalse(self.usuario.has_perm('soporte.view_all_tickets'))
+        self.assertTrue(self.tecnico.has_perm('soporte.claim_ticket'))
+        self.assertFalse(self.tecnico.has_perm('soporte.add_ticketcategory'))
+        for permiso in ('soporte.delete_ticket', 'soporte.add_ticketcategory', 'auth.change_group'):
+            self.assertTrue(self.admin.has_perm(permiso), permiso)
+
+    def test_sin_grupo_no_hay_acceso(self):
+        sin_grupo = User.objects.create_user('sin_grupo', password='x')
+        self.client.force_login(sin_grupo)
+        self.assertEqual(self.client.get(reverse('ticket_lista')).status_code, 403)
+        self.assertEqual(self.client.get('/api/tickets/').status_code, 403)
+
+    def test_quitar_permiso_al_grupo_restringe_la_vista(self):
+        self.client.force_login(self.usuario)
+        self.assertEqual(self.client.get(reverse('historial_lista')).status_code, 200)
+        Group.objects.get(name='usuario').permissions.remove(
+            Permission.objects.get(codename='view_ticketstatushistory')
+        )
+        self.usuario = User.objects.get(pk=self.usuario.pk)  # limpia la caché de permisos
+        self.client.force_login(self.usuario)
+        response = self.client.get(reverse('historial_lista'))
+        self.assertContains(response, '403 - Acceso denegado', status_code=403)
+
+    def test_permiso_directo_al_usuario_habilita_la_accion(self):
+        self.client.force_login(self.usuario)
+        self.assertEqual(self.client.get(reverse('categoria_crear')).status_code, 403)
+        self.usuario.user_permissions.add(Permission.objects.get(codename='add_ticketcategory'))
+        self.assertEqual(self.client.get(reverse('categoria_crear')).status_code, 200)
+
+    def test_menu_muestra_grupos_solo_con_permiso(self):
+        self.client.force_login(self.usuario)
+        self.assertNotContains(self.client.get(reverse('dashboard')), reverse('grupo_lista'))
+        self.client.force_login(self.admin)
+        self.assertContains(self.client.get(reverse('dashboard')), reverse('grupo_lista'))
+
+
+class GruposTests(BaseSoporteTest):
+    def test_solo_con_permiso_se_administran_grupos(self):
+        self.client.force_login(self.tecnico)
+        for nombre in ('grupo_lista', 'grupo_crear'):
+            self.assertEqual(self.client.get(reverse(nombre)).status_code, 403)
+        self.client.force_login(self.admin)
+        self.assertEqual(self.client.get(reverse('grupo_lista')).status_code, 200)
+
+    def test_crear_grupo_con_permisos_y_usuarios(self):
+        self.client.force_login(self.admin)
+        ver = Permission.objects.get(codename='view_ticket')
+        response = self.client.post(reverse('grupo_crear'), {
+            'name': 'supervisores', 'permissions': [ver.pk], 'usuarios': [self.otro.pk],
+        })
+        grupo = Group.objects.get(name='supervisores')
+        self.assertRedirects(response, reverse('grupo_detalle', args=[grupo.pk]))
+        self.assertEqual(list(grupo.permissions.all()), [ver])
+        self.assertTrue(self.otro.groups.filter(name='supervisores').exists())
+
+    def test_editar_grupo_reemplaza_usuarios_y_permisos(self):
+        self.client.force_login(self.admin)
+        grupo = Group.objects.get(name='tecnico')
+        reclamar = Permission.objects.get(codename='claim_ticket')
+        self.client.post(reverse('grupo_editar', args=[grupo.pk]), {
+            'name': 'tecnico', 'permissions': [reclamar.pk], 'usuarios': [self.tecnico.pk, self.otro.pk],
+        })
+        self.assertEqual(set(grupo.user_set.all()), {self.tecnico, self.otro})
+        self.assertEqual(list(grupo.permissions.all()), [reclamar])
+
+    def test_eliminar_grupo(self):
+        self.client.force_login(self.admin)
+        grupo = Group.objects.create(name='temporal')
+        self.assertRedirects(self.client.post(reverse('grupo_eliminar', args=[grupo.pk])), reverse('grupo_lista'))
+        self.assertFalse(Group.objects.filter(name='temporal').exists())
+
+    def test_grupo_base_no_se_elimina(self):
+        self.client.force_login(self.admin)
+        grupo = Group.objects.get(name='usuario')
+        self.client.post(reverse('grupo_eliminar', args=[grupo.pk]))
+        self.assertTrue(Group.objects.filter(name='usuario').exists())
+
+
+class ApiPermisosTests(BaseSoporteTest):
+    def test_tecnico_reclama_por_api_y_usuario_no(self):
+        self.client.force_login(self.usuario)
+        self.assertEqual(self.client.post(f'/api/tickets/{self.ticket.pk}/claim/').status_code, 403)
+        self.client.force_login(self.tecnico)
+        self.assertEqual(self.client.post(f'/api/tickets/{self.ticket.pk}/claim/').status_code, 200)
+
+    def test_solo_admin_elimina_tickets_por_api(self):
+        self.client.force_login(self.tecnico)
+        self.assertEqual(self.client.delete(f'/api/tickets/{self.ticket.pk}/').status_code, 403)
+        self.client.force_login(self.admin)
+        self.assertEqual(self.client.delete(f'/api/tickets/{self.ticket.pk}/').status_code, 204)
+
+    def test_filtros_de_la_api(self):
+        Ticket.objects.create(title='Otro', description='x', status='cerrado', created_by='usuario')
+        self.client.force_login(self.admin)
+        response = self.client.get('/api/tickets/', {'status': 'cerrado'})
+        self.assertEqual([t['title'] for t in response.json()], ['Otro'])
+
+
+class DocumentacionOpenApiTests(BaseSoporteTest):
+    def test_documentacion_exige_sesion(self):
+        for url in ('/swagger/', '/redoc/', '/swagger.json'):
+            response = self.client.get(url)
+            self.assertEqual(response.status_code, 302, url)
+            self.assertTrue(response['Location'].startswith(reverse('login')))
+
+    def test_swagger_y_redoc_cargan(self):
+        self.client.force_login(self.usuario)
+        self.assertEqual(self.client.get('/swagger/').status_code, 200)
+        self.assertEqual(self.client.get('/redoc/').status_code, 200)
+
+    def test_esquema_openapi_documenta_endpoints_y_parametros(self):
+        self.client.force_login(self.usuario)
+        esquema = self.client.get('/swagger.json').json()
+        self.assertEqual(esquema['info']['title'], 'API Mesa de Ayuda - Sistema de Tickets de Soporte')
+        for ruta in ('/tickets/', '/tickets/{id}/', '/tickets/{id}/claim/', '/categories/',
+                     '/comments/', '/status-history/'):
+            self.assertIn(ruta, esquema['paths'])
+        listar = esquema['paths']['/tickets/']['get']
+        self.assertEqual(listar['summary'], 'Listar tickets')
+        self.assertIn('status', [p['name'] for p in listar['parameters']])
+        self.assertIn('403', listar['responses'])
+        self.assertIn('Ticket', esquema['definitions'])
