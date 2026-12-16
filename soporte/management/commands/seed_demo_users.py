@@ -6,6 +6,7 @@ from django.core.management.base import BaseCommand
 from django.utils import timezone
 
 from soporte.models import Ticket, TicketCategory, TicketComment, TicketStatusHistory
+from soporte.roles import ensure_default_roles
 
 User = get_user_model()
 
@@ -41,9 +42,17 @@ TICKETS = (
 
 
 class Command(BaseCommand):
-    help = 'Crea roles, cuentas de demostración, categorías y tickets de ejemplo (solo si no existen).'
+    help = 'Crea grupos con sus permisos, cuentas de demostración, categorías y tickets de ejemplo.'
+
+    def add_arguments(self, parser):
+        parser.add_argument(
+            '--reset-permisos', action='store_true',
+            help='Restablece los permisos iniciales de los grupos administrador, tecnico y usuario.',
+        )
 
     def handle(self, *args, **options):
+        ensure_default_roles(reset=options['reset_permisos'])
+        self.stdout.write('Grupos administrador, tecnico y usuario listos con sus permisos.')
         usuarios = {}
         for username, password, role_name, superuser in DEMO_USERS:
             role, _ = Group.objects.get_or_create(name=role_name)

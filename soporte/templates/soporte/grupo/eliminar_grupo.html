@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+
+{% block title %}Eliminar grupo{% endblock %}
+
+{% block content %}
+<section class="panel" style="max-width: 640px; margin: 24px auto;">
+    <h1>Eliminar grupo</h1>
+    <div class="alert alert-warning">
+        ¿Seguro que deseas eliminar el grupo <strong>{{ grupo.name }}</strong>?
+        Sus {{ grupo.num_usuarios }} usuario(s) no se borran, pero perderán los {{ grupo.num_permisos }} permiso(s) que heredaban de él.
+    </div>
+    <form method="post">
+        {% csrf_token %}
+        <div class="actions">
+            <button type="submit" class="btn btn-danger">Sí, eliminar</button>
+            <a class="btn btn-secondary" href="{% url 'grupo_detalle' grupo.pk %}">Cancelar</a>
+        </div>
+    </form>
+</section>
+{% endblock %}

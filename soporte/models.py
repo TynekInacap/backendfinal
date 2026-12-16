@@ -62,6 +62,14 @@ class Ticket(models.Model):
         verbose_name = 'Ticket'
         verbose_name_plural = 'Tickets'
         ordering = ['-created_at']
+        # Además de los 4 permisos CRUD que Django crea (add, view, change, delete),
+        # se definen permisos propios del negocio que se asignan a los grupos.
+        permissions = [
+            ('view_all_tickets', 'Puede ver los tickets de todos los usuarios'),
+            ('edit_any_ticket', 'Puede editar cualquier ticket'),
+            ('manage_ticket', 'Puede gestionar el estado y el técnico asignado'),
+            ('claim_ticket', 'Puede reclamar tickets libres'),
+        ]
 
     def __str__(self):
         return f'#{self.pk} {self.title}'
@@ -100,6 +108,9 @@ class TicketComment(models.Model):
         verbose_name = 'Comentario'
         verbose_name_plural = 'Comentarios'
         ordering = ['-created_at']
+        permissions = [
+            ('moderate_ticketcomment', 'Puede editar o eliminar comentarios de otros usuarios'),
+        ]
 
     def __str__(self):
         return f'{self.author} - {self.ticket.title}'

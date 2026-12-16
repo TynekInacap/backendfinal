@@ -7,8 +7,11 @@ explícitamente y widgets personalizados con atributos HTML (class, placeholder,
 from django import forms
 from django.contrib.auth import get_user_model
 from django.contrib.auth.forms import AuthenticationForm, UserCreationForm
+from django.contrib.auth.models import Group, Permission
+from django.db.models import Q
 
 from .models import Ticket, TicketCategory, TicketComment
+from .roles import get_technicians
 
 User = get_user_model()
 
@@ -96,7 +99,8 @@ class TicketGestionForm(TicketForm):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         self.fields['title'].widget.attrs.pop('autofocus', None)
-        self.fields['assigned_to'].queryset = User.objects.filter(groups__name='tecnico').order_by('username')
+        # Solo se puede asignar a quien tiene el permiso de atender tickets (grupo técnico).
+        self.fields['assigned_to'].queryset = get_technicians()
         self.fields['assigned_to'].label_from_instance = lambda user: user.get_username()
         self.fields['assigned_to'].empty_label = 'Sin asignar'
 
@@ -235,3 +239,88 @@ class RegistroForm(UserCreationForm):
                 'class': 'form-control',
                 'autocomplete': 'new-password',
             })
+
+
+# ---------------------------------------------------------------------------
+# Grupos y permisos
+# ---------------------------------------------------------------------------
+
+ACCIONES_PERMISO = {
+    'add': 'Crear',
+    'view': 'Ver',
+    'change': 'Modificar',
+    'delete': 'Eliminar',
+}
+
+
+class PermisoMultipleField(forms.ModelMultipleChoiceField):
+    """Muestra cada permiso en español: "Crear", "Ver"... o el nombre del permiso propio."""
+
+    def label_from_instance(self, permiso):
+        accion = permiso.codename.split('_', 1)[0]
+        modelo = permiso.content_type.model
+        if accion in ACCIONES_PERMISO and permiso.codename == f'{accion}_{modelo}':
+            return f'{ACCIONES_PERMISO[accion]} ({permiso.codename})'
+        return f'{permiso.name} ({permiso.codename})'
+
+
+class FormularioGrupo(forms.ModelForm):
+    """Crea o edita un grupo: nombre, permisos asignados y usuarios que pertenecen a él."""
+
+    permissions = PermisoMultipleField(
+        label='Permisos',
+        queryset=Permission.objects.none(),
+        required=False,
+        widget=forms.CheckboxSelectMultiple,
+        help_text='Los usuarios del grupo heredan todos los permisos marcados.',
+    )
+    usuarios = forms.ModelMultipleChoiceField(
+        label='Usuarios del grupo',
+        queryset=User.objects.order_by('username'),
+        required=False,
+        widget=forms.CheckboxSelectMultiple,
+    )
+
+    class Meta:
+        model = Group
+        fields = ['name', 'permissions']
+        labels = {'name': 'Nombre del grupo'}
+        widgets = {
+            'name': forms.TextInput(attrs={
+                'class': 'form-control',
+                'placeholder': 'Ej: supervisores',
+                'maxlength': 150,
+                'autofocus': True,
+            }),
+        }
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields['permissions'].queryset = (
+            Permission.objects.select_related('content_type')
+            .filter(
+                # Permisos de la aplicación y de la administración de grupos y usuarios
+                Q(content_type__app_label='soporte')
+                | Q(content_type__app_label='auth', content_type__model__in=['group', 'user', 'permission'])
+            )
+            .order_by('content_type__app_label', 'content_type__model', 'codename')
+        )
+        self.fields['usuarios'].label_from_instance = lambda user: user.get_username()
+        if self.instance.pk:
+            self.fields['usuarios'].initial = self.instance.user_set.all()
+
+    def permisos_por_modelo(self):
+        """Agrupa las casillas de permisos por modelo para dibujarlas ordenadas en la plantilla."""
+        grupos = {}
+        for casilla in self['permissions']:
+            permiso = casilla.data['value'].instance
+            modelo = permiso.content_type.model_class()
+            titulo = modelo._meta.verbose_name_plural.capitalize() if modelo else permiso.content_type.model
+            grupos.setdefault(f'{titulo} ({permiso.content_type.app_label})', []).append(casilla)
+        return grupos.items()
+
+    def save(self, commit=True):
+        grupo = super().save(commit=commit)
+        if commit:
+            grupo.user_set.set(self.cleaned_data['usuarios'])
+        return grupo

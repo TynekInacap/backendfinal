@@ -28,3 +28,13 @@ class TicketStatusHistoryAdmin(admin.ModelAdmin):
     list_display = ('ticket', 'previous_status', 'new_status', 'changed_by', 'changed_at')
     list_filter = ('previous_status', 'new_status')
     search_fields = ('ticket__title', 'changed_by')
+
+    # Registro de auditoría: en el admin solo se consulta, igual que en la web y la API.
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False

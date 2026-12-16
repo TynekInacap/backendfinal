@@ -11,8 +11,10 @@
         <h1 style="margin-top: 12px;">{{ categoria.name }}</h1>
     </div>
     <div class="actions">
-        {% if role == 'administrador' %}
+        {% if perms.soporte.change_ticketcategory %}
             <a class="btn btn-warning" href="{% url 'categoria_editar' categoria.pk %}">Editar</a>
+        {% endif %}
+        {% if perms.soporte.delete_ticketcategory %}
             <a class="btn btn-danger" href="{% url 'categoria_eliminar' categoria.pk %}">Eliminar</a>
         {% endif %}
         <a class="btn btn-secondary" href="{% url 'categoria_lista' %}">Volver al listado</a>

@@ -1,0 +1,53 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if object %}Editar grupo{% else %}Nuevo grupo{% endif %}{% endblock %}
+
+{% block content %}
+<div class="breadcrumb">
+    <a href="{% url 'grupo_lista' %}">Grupos</a> /
+    {% if object %}<a href="{% url 'grupo_detalle' object.pk %}">{{ object.name }}</a> / Editar{% else %}Nuevo{% endif %}
+</div>
+
+<section class="panel">
+    <h1>{% if object %}Administrar grupo "{{ object.name }}"{% else %}Nuevo grupo{% endif %}</h1>
+    <form method="post" novalidate>
+        {% csrf_token %}
+        {% if form.non_field_errors %}
+            <div class="alert alert-error">{{ form.non_field_errors|join:' ' }}</div>
+        {% endif %}
+
+        <div class="form-field" style="max-width: 420px;">
+            {{ form.name.label_tag }}
+            {{ form.name }}
+            {{ form.name.errors }}
+        </div>
+
+        <h2>{{ form.permissions.label }}</h2>
+        <p class="help">{{ form.permissions.help_text }}</p>
+        {{ form.permissions.errors }}
+        <div class="permisos-grid">
+            {% for modelo, casillas in form.permisos_por_modelo %}
+            <fieldset class="permisos-modelo">
+                <legend>{{ modelo }}</legend>
+                {% for casilla in casillas %}
+                    <label class="check">{{ casilla.tag }} {{ casilla.choice_label }}</label>
+                {% endfor %}
+            </fieldset>
+            {% endfor %}
+        </div>
+
+        <h2>{{ form.usuarios.label }}</h2>
+        {{ form.usuarios.errors }}
+        <div class="usuarios-grid">
+            {% for casilla in form.usuarios %}
+                <label class="check">{{ casilla.tag }} {{ casilla.choice_label }}</label>
+            {% endfor %}
+        </div>
+
+        <div class="actions">
+            <button type="submit" class="btn btn-primary">Guardar</button>
+            <a class="btn btn-secondary" href="{% if object %}{% url 'grupo_detalle' object.pk %}{% else %}{% url 'grupo_lista' %}{% endif %}">Cancelar</a>
+        </div>
+    </form>
+</section>
+{% endblock %}

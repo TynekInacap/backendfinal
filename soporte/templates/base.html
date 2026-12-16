@@ -22,6 +22,10 @@
                     <a class="nav-link {% if 'categoria_' in ruta %}activo{% endif %}" href="{% url 'categoria_lista' %}">Categorías</a>
                     <a class="nav-link {% if 'comentario_' in ruta %}activo{% endif %}" href="{% url 'comentario_lista' %}">Comentarios</a>
                     <a class="nav-link {% if 'historial_' in ruta %}activo{% endif %}" href="{% url 'historial_lista' %}">Historial</a>
+                    {% if perms.auth.view_group %}
+                        <a class="nav-link {% if 'grupo_' in ruta %}activo{% endif %}" href="{% url 'grupo_lista' %}">Grupos</a>
+                    {% endif %}
+                    <a class="nav-link {% if 'schema-' in ruta %}activo{% endif %}" href="{% url 'schema-swagger-ui' %}">API Docs</a>
                     <span class="nav-user">{{ user.username }} · <span class="badge">{{ role_label }}</span></span>
                     <form method="post" action="{% url 'logout' %}">
                         {% csrf_token %}

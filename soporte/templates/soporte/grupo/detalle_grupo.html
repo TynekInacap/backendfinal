@@ -1,0 +1,59 @@
+{% extends 'base.html' %}
+
+{% block title %}Grupo {{ grupo.name }}{% endblock %}
+
+{% block content %}
+<div class="breadcrumb"><a href="{% url 'grupo_lista' %}">Grupos</a> / {{ grupo.name }}</div>
+
+<section class="hero page-head">
+    <div>
+        <span class="badge">Grupo</span>
+        <h1 style="margin-top: 12px;">{{ grupo.name }}</h1>
+        <p class="muted">{{ grupo.num_usuarios }} usuario(s) · {{ grupo.num_permisos }} permiso(s)</p>
+    </div>
+    <div class="actions">
+        {% if perms.auth.change_group %}
+            <a class="btn btn-warning" href="{% url 'grupo_editar' grupo.pk %}">Editar permisos y usuarios</a>
+        {% endif %}
+        {% if perms.auth.delete_group %}
+            <a class="btn btn-danger" href="{% url 'grupo_eliminar' grupo.pk %}">Eliminar</a>
+        {% endif %}
+        <a class="btn btn-secondary" href="{% url 'grupo_lista' %}">Volver al listado</a>
+    </div>
+</section>
+
+<div class="two-col">
+    <section class="panel">
+        <h2>Permisos asignados</h2>
+        <div class="table-wrap">
+            <table class="table">
+                <thead><tr><th>Modelo</th><th>Código</th><th>Descripción</th></tr></thead>
+                <tbody>
+                    {% for permiso in permisos %}
+                    <tr>
+                        <td>{{ permiso.content_type.app_label }}.{{ permiso.content_type.model }}</td>
+                        <td><code>{{ permiso.codename }}</code></td>
+                        <td>{{ permiso.name }}</td>
+                    </tr>
+                    {% empty %}
+                    <tr><td colspan="3" class="muted">Este grupo no tiene permisos.</td></tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <aside>
+        <section class="panel">
+            <h3>Usuarios del grupo</h3>
+            <table class="table">
+                {% for usuario in usuarios %}
+                <tr><td>{{ usuario.username }}</td><td class="muted">{{ usuario.get_full_name }}</td></tr>
+                {% empty %}
+                <tr><td class="muted">Sin usuarios.</td></tr>
+                {% endfor %}
+            </table>
+        </section>
+    </aside>
+</div>
+{% endblock %}

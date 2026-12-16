@@ -219,3 +219,11 @@ textarea.form-control { resize: vertical; }
     .filtros { grid-template-columns: 1fr 1fr; }
     .dl { grid-template-columns: 1fr; }
 }
+
+/* Administración de grupos y permisos */
+.permisos-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 14px; margin-bottom: 18px; }
+.permisos-modelo { border: 1px solid var(--border); border-radius: 12px; padding: 10px 14px 12px; margin: 0; background: #fbfcff; }
+.permisos-modelo legend { font-weight: 700; padding: 0 6px; }
+.usuarios-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 6px 14px; margin-bottom: 18px; }
+.check { display: flex; align-items: center; gap: 8px; font-size: 0.9rem; padding: 3px 0; font-weight: 400; }
+.check input { width: 16px; height: 16px; }

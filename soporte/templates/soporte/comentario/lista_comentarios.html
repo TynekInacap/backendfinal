@@ -27,7 +27,7 @@
                     <td>{{ comentario.created_at|date:'d/m/Y H:i' }}</td>
                     <td class="acciones">
                         <a class="btn btn-secondary btn-sm" href="{% url 'comentario_detalle' comentario.pk %}">Ver</a>
-                        {% if role == 'administrador' or comentario.author == user.username %}
+                        {% if comentario.puede_editar %}
                             <a class="btn btn-warning btn-sm" href="{% url 'comentario_editar' comentario.pk %}">Editar</a>
                             <a class="btn btn-danger btn-sm" href="{% url 'comentario_eliminar' comentario.pk %}">Eliminar</a>
                         {% endif %}

@@ -1,18 +1,20 @@
 from django.contrib import messages
 from django.contrib.auth import login
-from django.contrib.auth.decorators import login_required
-from django.contrib.auth.mixins import LoginRequiredMixin, UserPassesTestMixin
+from django.contrib.auth.decorators import login_required, permission_required
+from django.contrib.auth.mixins import LoginRequiredMixin, PermissionRequiredMixin
 from django.contrib.auth.models import Group
-from django.contrib.auth.views import LoginView
+from django.contrib.auth.views import LoginView, LogoutView
 from django.contrib.messages.views import SuccessMessageMixin
 from django.db.models import Count, Q
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import Resolver404, resolve, reverse, reverse_lazy
 from django.views import View
+from django.utils import timezone
 from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView
 
 from .forms import (
     CambiarEstadoCategoriaForm,
+    FormularioGrupo,
     LoginForm,
     RegistroForm,
     TicketCategoryForm,
@@ -24,10 +26,8 @@ from .forms import (
 )
 from .models import Ticket, TicketCategory, TicketComment
 from .roles import (
-    ADMINISTRADOR,
-    TECNICO,
+    PERMISOS_POR_GRUPO,
     USUARIO,
-    RolRequeridoMixin,
     assign_ticket_to_technician,
     can_claim_ticket,
     can_delete_ticket,
@@ -37,7 +37,6 @@ from .roles import (
     get_role_comments,
     get_role_history,
     get_role_tickets,
-    get_user_role,
     register_status_change,
 )
 
@@ -67,6 +66,11 @@ def error_404(request, exception):
     return render(request, '404.html', status=404)
 
 
+def error_403(request, exception=None):
+    """handler403: acceso denegado por falta de permisos (PermissionDenied)."""
+    return render(request, '403.html', status=403)
+
+
 def registro(request):
     ensure_default_roles()
     if request.user.is_authenticated:
@@ -90,10 +94,38 @@ class IniciarSesionView(LoginView):
     authentication_form = LoginForm
     redirect_authenticated_user = True
 
+    def form_valid(self, form):
+        response = super().form_valid(form)
+        # Datos guardados en la sesión (se guardan en la BD: SESSION_ENGINE = db)
+        self.request.session['inicio_sesion'] = timezone.now().isoformat()
+        self.request.session['visitas_dashboard'] = 0
+        messages.success(self.request, f'Sesión iniciada. ¡Hola, {form.get_user().get_username()}!')
+        return response
+
+
+class CerrarSesionView(LogoutView):
+    """Cierra la sesión (solo POST), borra los datos de la sesión y redirige a la bienvenida."""
+
+    def post(self, request, *args, **kwargs):
+        response = super().post(request, *args, **kwargs)
+        messages.info(request, 'Cerraste sesión correctamente.')
+        return response
+
 
 @login_required
+@permission_required('soporte.view_ticket', raise_exception=True)
 def dashboard(request):
     """Indicadores de gestión según el perfil del usuario."""
+    # Control de sesión: contador de visitas guardado en request.session
+    request.session['visitas_dashboard'] = request.session.get('visitas_dashboard', 0) + 1
+    inicio = request.session.get('inicio_sesion')
+    sesion = {
+        'visitas': request.session['visitas_dashboard'],
+        'inicio': timezone.datetime.fromisoformat(inicio) if inicio else None,
+        'expira': request.session.get_expiry_date(),
+        'expira_al_cerrar': request.session.get_expire_at_browser_close(),
+    }
+
     tickets = get_role_tickets(request.user)
     stats = tickets.aggregate(
         total=Count('id'),
@@ -117,6 +149,7 @@ def dashboard(request):
             for clave, nombre in Ticket.PRIORITY_CHOICES
         ],
         'actividad': get_role_history(request.user)[:6],
+        'sesion': sesion,
     })
 
 
@@ -124,7 +157,8 @@ def dashboard(request):
 # CRUD de Tickets (CBV)
 # ===========================================================================
 
-class TicketListView(LoginRequiredMixin, ListView):
+class TicketListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
+    permission_required = 'soporte.view_ticket'
     model = Ticket
     template_name = 'soporte/ticket/lista_tickets.html'
     context_object_name = 'tickets'
@@ -156,10 +190,13 @@ class TicketListView(LoginRequiredMixin, ListView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['filtro'] = self.filtro
+        for ticket in context['tickets']:
+            ticket.puede_editar = can_edit_ticket(self.request.user, ticket)
         return context
 
 
-class TicketDetailView(LoginRequiredMixin, DetailView):
+class TicketDetailView(LoginRequiredMixin, PermissionRequiredMixin, DetailView):
+    permission_required = 'soporte.view_ticket'
     model = Ticket
     template_name = 'soporte/ticket/detalle_ticket.html'
     context_object_name = 'ticket'
@@ -180,7 +217,8 @@ class TicketDetailView(LoginRequiredMixin, DetailView):
         return context
 
 
-class TicketCreateView(LoginRequiredMixin, SuccessMessageMixin, CreateView):
+class TicketCreateView(LoginRequiredMixin, PermissionRequiredMixin, SuccessMessageMixin, CreateView):
+    permission_required = 'soporte.add_ticket'
     model = Ticket
     form_class = TicketForm
     template_name = 'soporte/ticket/formulario_ticket.html'
@@ -197,7 +235,8 @@ class TicketCreateView(LoginRequiredMixin, SuccessMessageMixin, CreateView):
         return reverse('ticket_detalle', args=[self.object.pk])
 
 
-class TicketUpdateView(LoginRequiredMixin, UserPassesTestMixin, SuccessMessageMixin, UpdateView):
+class TicketUpdateView(LoginRequiredMixin, PermissionRequiredMixin, SuccessMessageMixin, UpdateView):
+    permission_required = 'soporte.change_ticket'
     model = Ticket
     template_name = 'soporte/ticket/formulario_ticket.html'
     success_message = 'Ticket "%(title)s" actualizado correctamente.'
@@ -205,11 +244,12 @@ class TicketUpdateView(LoginRequiredMixin, UserPassesTestMixin, SuccessMessageMi
     def get_queryset(self):
         return get_role_tickets(self.request.user)
 
-    def test_func(self):
-        return can_edit_ticket(self.request.user, self.get_object())
+    def has_permission(self):
+        # Permiso de modelo (change_ticket) + regla sobre el ticket concreto.
+        return super().has_permission() and can_edit_ticket(self.request.user, self.get_object())
 
     def get_form_class(self):
-        if get_user_role(self.request.user) in (ADMINISTRADOR, TECNICO):
+        if self.request.user.has_perm('soporte.manage_ticket'):
             return TicketGestionForm
         return TicketForm
 
@@ -223,18 +263,19 @@ class TicketUpdateView(LoginRequiredMixin, UserPassesTestMixin, SuccessMessageMi
         return reverse('ticket_detalle', args=[self.object.pk])
 
 
-class TicketDeleteView(RolRequeridoMixin, SuccessMessageMixin, DeleteView):
+class TicketDeleteView(LoginRequiredMixin, PermissionRequiredMixin, SuccessMessageMixin, DeleteView):
+    permission_required = 'soporte.delete_ticket'
     model = Ticket
     template_name = 'soporte/ticket/eliminar_ticket.html'
     context_object_name = 'ticket'
     success_url = reverse_lazy('ticket_lista')
     success_message = 'Ticket eliminado correctamente.'
-    roles_permitidos = (ADMINISTRADOR,)
 
 
-class TicketReclamarView(LoginRequiredMixin, View):
+class TicketReclamarView(LoginRequiredMixin, PermissionRequiredMixin, View):
     """El técnico toma un ticket libre: queda asignado y pasa a 'En proceso'."""
 
+    permission_required = 'soporte.claim_ticket'
     http_method_names = ['post']
 
     def post(self, request, pk):
@@ -252,22 +293,24 @@ class TicketReclamarView(LoginRequiredMixin, View):
 # ===========================================================================
 
 class CategoriaQuerysetMixin:
-    """El administrador ve todas las categorías; el resto solo las habilitadas."""
+    """Quien puede modificar categorías ve todas; el resto solo las habilitadas."""
 
     def get_queryset(self):
         categorias = TicketCategory.objects.annotate(num_tickets=Count('tickets'))
-        if get_user_role(self.request.user) != ADMINISTRADOR:
+        if not self.request.user.has_perm('soporte.change_ticketcategory'):
             categorias = categorias.filter(is_active=True)
         return categorias
 
 
-class CategoriaListView(LoginRequiredMixin, CategoriaQuerysetMixin, ListView):
+class CategoriaListView(LoginRequiredMixin, PermissionRequiredMixin, CategoriaQuerysetMixin, ListView):
+    permission_required = 'soporte.view_ticketcategory'
     model = TicketCategory
     template_name = 'soporte/categoria/lista_categorias.html'
     context_object_name = 'categorias'
 
 
-class CategoriaDetailView(LoginRequiredMixin, CategoriaQuerysetMixin, DetailView):
+class CategoriaDetailView(LoginRequiredMixin, PermissionRequiredMixin, CategoriaQuerysetMixin, DetailView):
+    permission_required = 'soporte.view_ticketcategory'
     model = TicketCategory
     template_name = 'soporte/categoria/detalle_categoria.html'
     context_object_name = 'categoria'
@@ -278,40 +321,41 @@ class CategoriaDetailView(LoginRequiredMixin, CategoriaQuerysetMixin, DetailView
         return context
 
 
-class CategoriaCreateView(RolRequeridoMixin, SuccessMessageMixin, CreateView):
+class CategoriaCreateView(LoginRequiredMixin, PermissionRequiredMixin, SuccessMessageMixin, CreateView):
+    permission_required = 'soporte.add_ticketcategory'
     model = TicketCategory
     form_class = TicketCategoryForm
     template_name = 'soporte/categoria/formulario_categoria.html'
     success_url = reverse_lazy('categoria_lista')
     success_message = 'Categoría "%(name)s" creada correctamente.'
-    roles_permitidos = (ADMINISTRADOR,)
 
 
-class CategoriaUpdateView(RolRequeridoMixin, SuccessMessageMixin, UpdateView):
+class CategoriaUpdateView(LoginRequiredMixin, PermissionRequiredMixin, SuccessMessageMixin, UpdateView):
+    permission_required = 'soporte.change_ticketcategory'
     model = TicketCategory
     form_class = TicketCategoryForm
     template_name = 'soporte/categoria/formulario_categoria.html'
     success_url = reverse_lazy('categoria_lista')
     success_message = 'Categoría "%(name)s" actualizada correctamente.'
-    roles_permitidos = (ADMINISTRADOR,)
 
 
-class CategoriaDeleteView(RolRequeridoMixin, CategoriaQuerysetMixin, SuccessMessageMixin, DeleteView):
+class CategoriaDeleteView(LoginRequiredMixin, PermissionRequiredMixin, CategoriaQuerysetMixin,
+                          SuccessMessageMixin, DeleteView):
+    permission_required = 'soporte.delete_ticketcategory'
     model = TicketCategory
     template_name = 'soporte/categoria/eliminar_categoria.html'
     context_object_name = 'categoria'
     success_url = reverse_lazy('categoria_lista')
     success_message = 'Categoría eliminada correctamente.'
-    roles_permitidos = (ADMINISTRADOR,)
 
 
-class CategoriaCambiarEstadoView(RolRequeridoMixin, UpdateView):
+class CategoriaCambiarEstadoView(LoginRequiredMixin, PermissionRequiredMixin, UpdateView):
     """Eliminado lógico: habilita o deshabilita la categoría sin borrarla."""
 
+    permission_required = 'soporte.change_ticketcategory'
     model = TicketCategory
     form_class = CambiarEstadoCategoriaForm
     http_method_names = ['post']
-    roles_permitidos = (ADMINISTRADOR,)
 
     def form_valid(self, form):
         self.object = form.save()
@@ -328,15 +372,18 @@ class CategoriaCambiarEstadoView(RolRequeridoMixin, UpdateView):
 # CRUD de Comentarios (CBV)
 # ===========================================================================
 
-class ComentarioPermisoMixin(UserPassesTestMixin):
+class ComentarioPermisoMixin:
+    """Además del permiso de modelo, solo el autor (o un moderador) modifica el comentario."""
+
     def get_queryset(self):
         return get_role_comments(self.request.user)
 
-    def test_func(self):
-        return can_edit_comment(self.request.user, self.get_object())
+    def has_permission(self):
+        return super().has_permission() and can_edit_comment(self.request.user, self.get_object())
 
 
-class ComentarioListView(LoginRequiredMixin, ListView):
+class ComentarioListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
+    permission_required = 'soporte.view_ticketcomment'
     model = TicketComment
     template_name = 'soporte/comentario/lista_comentarios.html'
     context_object_name = 'comentarios'
@@ -345,8 +392,15 @@ class ComentarioListView(LoginRequiredMixin, ListView):
     def get_queryset(self):
         return get_role_comments(self.request.user)
 
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        for comentario in context['comentarios']:
+            comentario.puede_editar = can_edit_comment(self.request.user, comentario)
+        return context
 
-class ComentarioDetailView(LoginRequiredMixin, DetailView):
+
+class ComentarioDetailView(LoginRequiredMixin, PermissionRequiredMixin, DetailView):
+    permission_required = 'soporte.view_ticketcomment'
     model = TicketComment
     template_name = 'soporte/comentario/detalle_comentario.html'
     context_object_name = 'comentario'
@@ -360,7 +414,8 @@ class ComentarioDetailView(LoginRequiredMixin, DetailView):
         return context
 
 
-class ComentarioCreateView(LoginRequiredMixin, SuccessMessageMixin, CreateView):
+class ComentarioCreateView(LoginRequiredMixin, PermissionRequiredMixin, SuccessMessageMixin, CreateView):
+    permission_required = 'soporte.add_ticketcomment'
     model = TicketComment
     form_class = TicketCommentForm
     template_name = 'soporte/comentario/formulario_comentario.html'
@@ -382,7 +437,9 @@ class ComentarioCreateView(LoginRequiredMixin, SuccessMessageMixin, CreateView):
         return reverse('ticket_detalle', args=[self.object.ticket_id])
 
 
-class ComentarioUpdateView(LoginRequiredMixin, ComentarioPermisoMixin, SuccessMessageMixin, UpdateView):
+class ComentarioUpdateView(LoginRequiredMixin, ComentarioPermisoMixin, PermissionRequiredMixin,
+                           SuccessMessageMixin, UpdateView):
+    permission_required = 'soporte.change_ticketcomment'
     model = TicketComment
     form_class = TicketCommentEditForm
     template_name = 'soporte/comentario/formulario_comentario.html'
@@ -392,7 +449,9 @@ class ComentarioUpdateView(LoginRequiredMixin, ComentarioPermisoMixin, SuccessMe
         return reverse('comentario_detalle', args=[self.object.pk])
 
 
-class ComentarioDeleteView(LoginRequiredMixin, ComentarioPermisoMixin, SuccessMessageMixin, DeleteView):
+class ComentarioDeleteView(LoginRequiredMixin, ComentarioPermisoMixin, PermissionRequiredMixin,
+                           SuccessMessageMixin, DeleteView):
+    permission_required = 'soporte.delete_ticketcomment'
     model = TicketComment
     template_name = 'soporte/comentario/eliminar_comentario.html'
     context_object_name = 'comentario'
@@ -406,7 +465,8 @@ class ComentarioDeleteView(LoginRequiredMixin, ComentarioPermisoMixin, SuccessMe
 # Historial de estados (solo lectura, ver justificación en README)
 # ===========================================================================
 
-class HistorialListView(LoginRequiredMixin, ListView):
+class HistorialListView(LoginRequiredMixin, PermissionRequiredMixin, ListView):
+    permission_required = 'soporte.view_ticketstatushistory'
     template_name = 'soporte/historial/lista_historial.html'
     context_object_name = 'registros'
     paginate_by = 20
@@ -415,9 +475,81 @@ class HistorialListView(LoginRequiredMixin, ListView):
         return get_role_history(self.request.user)
 
 
-class HistorialDetailView(LoginRequiredMixin, DetailView):
+class HistorialDetailView(LoginRequiredMixin, PermissionRequiredMixin, DetailView):
+    permission_required = 'soporte.view_ticketstatushistory'
     template_name = 'soporte/historial/detalle_historial.html'
     context_object_name = 'registro'
 
     def get_queryset(self):
         return get_role_history(self.request.user)
+
+
+# ===========================================================================
+# Administración de grupos y permisos (CBV)
+# ===========================================================================
+
+class GrupoBaseMixin(LoginRequiredMixin, PermissionRequiredMixin):
+    """Configuración común: sesión iniciada + permiso sobre el modelo Group (auth)."""
+
+    model = Group
+
+    def get_queryset(self):
+        return Group.objects.annotate(
+            num_usuarios=Count('user', distinct=True),
+            num_permisos=Count('permissions', distinct=True),
+        ).order_by('name')
+
+
+class ListadoGrupos(GrupoBaseMixin, ListView):
+    permission_required = 'auth.view_group'
+    template_name = 'soporte/grupo/lista_grupos.html'
+    context_object_name = 'grupos'
+
+
+class DetalleGrupo(GrupoBaseMixin, DetailView):
+    permission_required = 'auth.view_group'
+    template_name = 'soporte/grupo/detalle_grupo.html'
+    context_object_name = 'grupo'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['usuarios'] = self.object.user_set.order_by('username')
+        context['permisos'] = self.object.permissions.select_related('content_type').order_by(
+            'content_type__app_label', 'content_type__model', 'codename'
+        )
+        return context
+
+
+class CrearGrupo(GrupoBaseMixin, SuccessMessageMixin, CreateView):
+    permission_required = 'auth.add_group'
+    form_class = FormularioGrupo
+    template_name = 'soporte/grupo/formulario_grupo.html'
+    success_message = 'Grupo "%(name)s" creado correctamente.'
+
+    def get_success_url(self):
+        return reverse('grupo_detalle', args=[self.object.pk])
+
+
+class ActualizarGrupo(GrupoBaseMixin, SuccessMessageMixin, UpdateView):
+    permission_required = 'auth.change_group'
+    form_class = FormularioGrupo
+    template_name = 'soporte/grupo/formulario_grupo.html'
+    success_message = 'Grupo "%(name)s" actualizado correctamente.'
+
+    def get_success_url(self):
+        return reverse('grupo_detalle', args=[self.object.pk])
+
+
+class EliminarGrupo(GrupoBaseMixin, SuccessMessageMixin, DeleteView):
+    permission_required = 'auth.delete_group'
+    template_name = 'soporte/grupo/eliminar_grupo.html'
+    context_object_name = 'grupo'
+    success_url = reverse_lazy('grupo_lista')
+    success_message = 'Grupo eliminado correctamente.'
+
+    def form_valid(self, form):
+        # Los grupos base (administrador, técnico, usuario) sostienen los perfiles del sistema.
+        if self.object.name in PERMISOS_POR_GRUPO:
+            messages.error(self.request, f'El grupo base "{self.object.name}" no se puede eliminar.')
+            return redirect('grupo_detalle', pk=self.object.pk)
+        return super().form_valid(form)

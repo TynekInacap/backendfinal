@@ -7,7 +7,7 @@
     <div>
         <h1>Tickets</h1>
         <p class="muted">
-            {% if role == 'usuario' %}Tus solicitudes de soporte.{% else %}Todas las incidencias registradas en la mesa de ayuda.{% endif %}
+            {% if not perms.soporte.view_all_tickets %}Tus solicitudes de soporte.{% else %}Todas las incidencias registradas en la mesa de ayuda.{% endif %}
         </p>
     </div>
     <a class="btn btn-primary" href="{% url 'ticket_crear' %}">+ Nuevo ticket</a>
@@ -51,10 +51,10 @@
                     <td>{{ ticket.created_at|date:'d/m/Y H:i' }}</td>
                     <td class="acciones">
                         <a class="btn btn-secondary btn-sm" href="{% url 'ticket_detalle' ticket.pk %}">Ver</a>
-                        {% if role == 'administrador' or role == 'tecnico' and ticket.assigned_to_id == user.pk or role == 'usuario' and ticket.status == 'abierto' and not ticket.assigned_to_id %}
+                        {% if ticket.puede_editar %}
                             <a class="btn btn-warning btn-sm" href="{% url 'ticket_editar' ticket.pk %}">Editar</a>
                         {% endif %}
-                        {% if role == 'administrador' %}
+                        {% if perms.soporte.delete_ticket %}
                             <a class="btn btn-danger btn-sm" href="{% url 'ticket_eliminar' ticket.pk %}">Eliminar</a>
                         {% endif %}
                     </td>

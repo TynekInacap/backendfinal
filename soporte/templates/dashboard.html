@@ -51,6 +51,16 @@
 
     <aside>
         <section class="panel">
+            <h3>Tu sesión</h3>
+            <table class="table">
+                <tr><td>Usuario</td><td><strong>{{ user.username }}</strong></td></tr>
+                <tr><td>Grupos</td><td>{% for g in user.groups.all %}<span class="badge">{{ g.name }}</span> {% empty %}—{% endfor %}</td></tr>
+                <tr><td>Inicio de sesión</td><td>{{ sesion.inicio|date:'d/m/Y H:i'|default:'—' }}</td></tr>
+                <tr><td>Visitas al dashboard</td><td>{{ sesion.visitas }}</td></tr>
+                <tr><td>Expira</td><td>{{ sesion.expira|date:'d/m/Y H:i' }}{% if sesion.expira_al_cerrar %}<br><small class="muted">o al cerrar el navegador</small>{% endif %}</td></tr>
+            </table>
+        </section>
+        <section class="panel">
             <h3>Por categoría</h3>
             <table class="table">
                 {% for fila in por_categoria %}

@@ -1,0 +1,45 @@
+{% extends 'base.html' %}
+
+{% block title %}Grupos{% endblock %}
+
+{% block content %}
+<section class="hero page-head">
+    <div>
+        <h1>Grupos y permisos</h1>
+        <p class="muted">Cada usuario hereda los permisos de los grupos a los que pertenece. Desde aquí se crean grupos, se les asignan permisos y se agregan usuarios.</p>
+    </div>
+    {% if perms.auth.add_group %}
+        <a class="btn btn-primary" href="{% url 'grupo_crear' %}">+ Nuevo grupo</a>
+    {% endif %}
+</section>
+
+<section class="panel">
+    <div class="table-wrap">
+        <table class="table">
+            <thead>
+                <tr><th>Grupo</th><th>Usuarios</th><th>Permisos</th><th>Acciones</th></tr>
+            </thead>
+            <tbody>
+                {% for grupo in grupos %}
+                <tr>
+                    <td><a href="{% url 'grupo_detalle' grupo.pk %}"><strong>{{ grupo.name }}</strong></a></td>
+                    <td>{{ grupo.num_usuarios }}</td>
+                    <td>{{ grupo.num_permisos }}</td>
+                    <td class="acciones">
+                        <a class="btn btn-secondary btn-sm" href="{% url 'grupo_detalle' grupo.pk %}">Ver</a>
+                        {% if perms.auth.change_group %}
+                            <a class="btn btn-warning btn-sm" href="{% url 'grupo_editar' grupo.pk %}">Editar permisos y usuarios</a>
+                        {% endif %}
+                        {% if perms.auth.delete_group %}
+                            <a class="btn btn-danger btn-sm" href="{% url 'grupo_eliminar' grupo.pk %}">Eliminar</a>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% empty %}
+                <tr><td colspan="4" class="muted">No hay grupos registrados.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+{% endblock %}

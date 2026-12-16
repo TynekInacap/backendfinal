@@ -1,4 +1,3 @@
-from django.contrib.auth.views import LogoutView
 from django.urls import include, path
 from rest_framework import routers
 
@@ -17,7 +16,7 @@ urlpatterns = [
     # Vista pública y autenticación
     path('', views.bienvenida, name='bienvenida'),
     path('login/', views.IniciarSesionView.as_view(), name='login'),
-    path('logout/', LogoutView.as_view(), name='logout'),
+    path('logout/', views.CerrarSesionView.as_view(), name='logout'),
     path('registro/', views.registro, name='registro'),
     path('dashboard/', views.dashboard, name='dashboard'),
 
@@ -48,6 +47,13 @@ urlpatterns = [
     # Historial de estados (solo lectura)
     path('historial/', views.HistorialListView.as_view(), name='historial_lista'),
     path('historial/<int:pk>/', views.HistorialDetailView.as_view(), name='historial_detalle'),
+
+    # Administración de grupos y permisos (Evaluación 4)
+    path('grupos/', views.ListadoGrupos.as_view(), name='grupo_lista'),
+    path('grupos/crear/', views.CrearGrupo.as_view(), name='grupo_crear'),
+    path('grupos/<int:pk>/', views.DetalleGrupo.as_view(), name='grupo_detalle'),
+    path('grupos/<int:pk>/editar/', views.ActualizarGrupo.as_view(), name='grupo_editar'),
+    path('grupos/<int:pk>/eliminar/', views.EliminarGrupo.as_view(), name='grupo_eliminar'),
 
     # API REST
     path('api/', include(enrutador.urls)),

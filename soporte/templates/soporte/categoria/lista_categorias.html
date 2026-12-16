@@ -8,7 +8,7 @@
         <h1>Categorías</h1>
         <p class="muted">Clasificación de las incidencias. Una categoría deshabilitada no aparece al crear tickets, pero se conserva.</p>
     </div>
-    {% if role == 'administrador' %}
+    {% if perms.soporte.add_ticketcategory %}
         <a class="btn btn-primary" href="{% url 'categoria_crear' %}">+ Nueva categoría</a>
     {% endif %}
 </section>
@@ -31,7 +31,7 @@
                     </td>
                     <td class="acciones">
                         <a class="btn btn-secondary btn-sm" href="{% url 'categoria_detalle' categoria.pk %}">Ver</a>
-                        {% if role == 'administrador' %}
+                        {% if perms.soporte.change_ticketcategory %}
                             <a class="btn btn-warning btn-sm" href="{% url 'categoria_editar' categoria.pk %}">Editar</a>
                             <form method="post" action="{% url 'categoria_cambiar_estado' categoria.pk %}">
                                 {% csrf_token %}
@@ -43,6 +43,8 @@
                                     <button type="submit" class="btn btn-success btn-sm">Habilitar</button>
                                 {% endif %}
                             </form>
+                        {% endif %}
+                        {% if perms.soporte.delete_ticketcategory %}
                             <a class="btn btn-danger btn-sm" href="{% url 'categoria_eliminar' categoria.pk %}">Eliminar</a>
                         {% endif %}
                     </td>
