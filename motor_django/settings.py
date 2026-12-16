@@ -65,6 +65,7 @@ INSTALLED_APPS = [
     'django.contrib.messages',
     'django.contrib.staticfiles',
     'rest_framework',
+    'drf_yasg',
     'soporte',
 ]
 
@@ -142,6 +143,19 @@ STATIC_ROOT = BASE_DIR / 'staticfiles'
 # Autenticación y sesión
 
 LOGIN_URL = 'login'
+LOGIN_REDIRECT_URL = 'dashboard'
+LOGOUT_REDIRECT_URL = 'bienvenida'
+
+# La sesión se guarda en la base de datos y expira tras 1 hora o al cerrar el navegador.
+SESSION_ENGINE = 'django.contrib.sessions.backends.db'
+SESSION_COOKIE_AGE = config('SESSION_COOKIE_AGE', default=3600, cast=int)
+SESSION_EXPIRE_AT_BROWSER_CLOSE = True
+SESSION_COOKIE_HTTPONLY = True
+CSRF_COOKIE_HTTPONLY = False  # Swagger UI lee el token CSRF para enviar POST/PUT/DELETE
+
+# Cabeceras de seguridad básicas
+SECURE_CONTENT_TYPE_NOSNIFF = True
+X_FRAME_OPTIONS = 'DENY'
 
 # API REST: toda la API (incluido el índice /api/) exige sesión iniciada.
 # La única vista pública de la aplicación es la página de bienvenida.
@@ -153,12 +167,24 @@ REST_FRAMEWORK = {
         'rest_framework.permissions.IsAuthenticated',
     ],
 }
-LOGIN_REDIRECT_URL = 'dashboard'
-LOGOUT_REDIRECT_URL = 'bienvenida'
 
-SESSION_COOKIE_AGE = 3600
-SESSION_EXPIRE_AT_BROWSER_CLOSE = True
-SESSION_ENGINE = 'django.contrib.sessions.backends.db'
+# Documentación OpenAPI con drf-yasg (Swagger UI y ReDoc)
+SWAGGER_SETTINGS = {
+    # La API se autentica con la sesión de Django (cookie sessionid + token CSRF),
+    # por eso Swagger muestra el botón "Django Login" en vez de pedir usuario/clave básica.
+    'USE_SESSION_AUTH': True,
+    'LOGIN_URL': '/login/',
+    # Desde Django 5 el logout solo acepta POST: se envía al inicio, donde está "Cerrar sesión".
+    'LOGOUT_URL': '/',
+    'SECURITY_DEFINITIONS': {},
+    'DEFAULT_MODEL_RENDERING': 'example',
+    'DOC_EXPANSION': 'list',
+    'PERSIST_AUTH': True,
+}
+REDOC_SETTINGS = {
+    'LAZY_RENDERING': False,
+    'EXPAND_RESPONSES': '200,201',
+}
 
 # Default primary key field type
 # https://docs.djangoproject.com/en/5.1/ref/settings/#default-auto-field
