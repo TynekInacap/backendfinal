@@ -1,0 +1,170 @@
+[
+ {
+  "archivo": "01_recurso_protegido.jpg",
+  "titulo": "Recurso protegido sin sesión",
+  "descripcion": "GET /dashboard/ sin sesión responde 302 y redirige al login con ?next=/dashboard/ (@login_required).",
+  "url": "http://127.0.0.1:8001/login/?next=/dashboard/",
+  "criterio": "Autenticación · protección de recursos y redirección"
+ },
+ {
+  "archivo": "02_inicio_sesion.jpg",
+  "titulo": "Inicio de sesión",
+  "descripcion": "Formulario de login (AuthenticationForm) con la cuenta \"usuario\" del grupo usuario.",
+  "url": "http://127.0.0.1:8001/login/?next=/dashboard/",
+  "criterio": "Autenticación · inicio de sesión"
+ },
+ {
+  "archivo": "03_sesion_iniciada.jpg",
+  "titulo": "Sesión iniciada y control de sesión",
+  "descripcion": "POST /login/ responde 302 y vuelve a /dashboard/. El panel \"Tu sesión\" lee request.session: inicio, visitas y expiración (SESSION_COOKIE_AGE).",
+  "url": "http://127.0.0.1:8001/dashboard/",
+  "criterio": "Autenticación · control de sesiones"
+ },
+ {
+  "archivo": "04_acceso_autorizado_form.jpg",
+  "titulo": "Acceso autorizado · crear ticket",
+  "descripcion": "El grupo usuario tiene soporte.add_ticket: GET /tickets/crear/ responde 200 (PermissionRequiredMixin).",
+  "url": "http://127.0.0.1:8001/tickets/crear/",
+  "criterio": "Autorización · acceso autorizado"
+ },
+ {
+  "archivo": "05_acceso_autorizado_ok.jpg",
+  "titulo": "Acceso autorizado · ticket creado",
+  "descripcion": "POST /tickets/crear/ responde 302 y redirige al detalle del ticket nuevo.",
+  "url": "http://127.0.0.1:8001/tickets/2/",
+  "criterio": "Autorización · acceso autorizado"
+ },
+ {
+  "archivo": "06_acceso_denegado_grupos.jpg",
+  "titulo": "Acceso denegado · administración de grupos",
+  "descripcion": "El grupo usuario no tiene auth.view_group: GET /grupos/ responde 403 con la página propia de acceso denegado.",
+  "url": "http://127.0.0.1:8001/grupos/",
+  "criterio": "Autorización · acceso denegado por permisos"
+ },
+ {
+  "archivo": "07_acceso_denegado_categoria.jpg",
+  "titulo": "Acceso denegado · crear categoría",
+  "descripcion": "Sin soporte.add_ticketcategory, GET /categorias/crear/ responde 403 (PermissionRequiredMixin con raise_exception).",
+  "url": "http://127.0.0.1:8001/categorias/crear/",
+  "criterio": "Autorización · acceso denegado por permisos"
+ },
+ {
+  "archivo": "08_cierre_sesion.jpg",
+  "titulo": "Cierre de sesión",
+  "descripcion": "POST /logout/ (CerrarSesionView) borra la sesión, responde 302 y vuelve a la bienvenida con mensaje.",
+  "url": "http://127.0.0.1:8001/",
+  "criterio": "Autenticación · cierre de sesión"
+ },
+ {
+  "archivo": "09_perfil_tecnico.jpg",
+  "titulo": "Perfil técnico · todos los tickets",
+  "descripcion": "El grupo tecnico tiene soporte.view_all_tickets y claim_ticket: ve los tickets de todos los usuarios.",
+  "url": "http://127.0.0.1:8001/tickets/",
+  "criterio": "Grupos · diferenciación funcional de perfiles"
+ },
+ {
+  "archivo": "10_tecnico_denegado.jpg",
+  "titulo": "Perfil técnico · eliminar denegado",
+  "descripcion": "El grupo tecnico no tiene soporte.delete_ticket: GET /tickets/1/eliminar/ responde 403.",
+  "url": "http://127.0.0.1:8001/tickets/1/eliminar/",
+  "criterio": "Autorización · acceso denegado por permisos"
+ },
+ {
+  "archivo": "11_grupos_lista.jpg",
+  "titulo": "Administración de grupos · listado",
+  "descripcion": "ListadoGrupos en /grupos/ (auth.view_group) con usuarios y permisos de cada grupo.",
+  "url": "http://127.0.0.1:8001/grupos/",
+  "criterio": "Grupos · creación y administración"
+ },
+ {
+  "archivo": "12_grupo_detalle.jpg",
+  "titulo": "Administración de grupos · detalle",
+  "descripcion": "DetalleGrupo en /grupos/<pk>/: usuarios asignados y permisos del grupo usuario.",
+  "url": "http://127.0.0.1:8001/grupos/3/",
+  "criterio": "Grupos · permisos por grupo y asignación de usuarios"
+ },
+ {
+  "archivo": "13_grupo_crear.jpg",
+  "titulo": "Administración de permisos · crear grupo",
+  "descripcion": "CrearGrupo en /grupos/crear/ (auth.add_group): nombre, permisos por modelo y usuarios del grupo.",
+  "url": "http://127.0.0.1:8001/grupos/crear/",
+  "criterio": "Permisos · asignación de permisos a un grupo"
+ },
+ {
+  "archivo": "14_grupo_creado.jpg",
+  "titulo": "Administración de grupos · grupo creado",
+  "descripcion": "POST /grupos/crear/ responde 302; el grupo auditor queda con 3 permisos de lectura y el usuario cliente2.",
+  "url": "http://127.0.0.1:8001/grupos/4/",
+  "criterio": "Grupos · creación y asignación de usuarios"
+ },
+ {
+  "archivo": "15_grupo_editar_permisos.jpg",
+  "titulo": "Administración de permisos · editar grupo",
+  "descripcion": "ActualizarGrupo en /grupos/<pk>/editar/ (auth.change_group): se agrega el permiso view_ticketcomment.",
+  "url": "http://127.0.0.1:8001/grupos/4/editar/",
+  "criterio": "Permisos · modificación de permisos"
+ },
+ {
+  "archivo": "16_grupo_editado.jpg",
+  "titulo": "Administración de permisos · permisos actualizados",
+  "descripcion": "POST de edición responde 302; el detalle muestra 4 permisos.",
+  "url": "http://127.0.0.1:8001/grupos/4/",
+  "criterio": "Permisos · modificación de permisos"
+ },
+ {
+  "archivo": "17_grupo_eliminar.jpg",
+  "titulo": "Administración de grupos · eliminar grupo",
+  "descripcion": "EliminarGrupo en /grupos/<pk>/eliminar/ (auth.delete_group) pide confirmación.",
+  "url": "http://127.0.0.1:8001/grupos/4/eliminar/",
+  "criterio": "Grupos · administración"
+ },
+ {
+  "archivo": "18_grupo_eliminado.jpg",
+  "titulo": "Administración de grupos · grupo eliminado",
+  "descripcion": "POST de eliminación responde 302 y vuelve al listado con mensaje de confirmación.",
+  "url": "http://127.0.0.1:8001/grupos/",
+  "criterio": "Grupos · administración"
+ },
+ {
+  "archivo": "19_admin_permisos.jpg",
+  "titulo": "Administración de permisos · Django admin",
+  "descripcion": "Panel de administración de Django: permisos elegidos del grupo tecnico (filter_horizontal).",
+  "url": "http://127.0.0.1:8001/admin/auth/group/2/change/",
+  "criterio": "Permisos · administración de permisos"
+ },
+ {
+  "archivo": "20_swagger.jpg",
+  "titulo": "Swagger UI operativo",
+  "descripcion": "drf-yasg en /swagger/: endpoints agrupados por recurso, generados a partir de los ViewSets.",
+  "url": "http://127.0.0.1:8001/swagger/",
+  "criterio": "Documentación · Swagger"
+ },
+ {
+  "archivo": "21_swagger_parametros.jpg",
+  "titulo": "Swagger · parámetros de GET /tickets/",
+  "descripcion": "Parámetros documentados (status, priority, category, page) y botón Execute con la sesión iniciada.",
+  "url": "http://127.0.0.1:8001/swagger/",
+  "criterio": "Documentación · parámetros visibles"
+ },
+ {
+  "archivo": "22_swagger_respuesta.jpg",
+  "titulo": "Swagger · respuesta de GET /tickets/",
+  "descripcion": "La petición ejecutada desde Swagger responde 200; abajo se listan las respuestas documentadas.",
+  "url": "http://127.0.0.1:8001/swagger/",
+  "criterio": "Documentación · respuestas visibles"
+ },
+ {
+  "archivo": "23_redoc.jpg",
+  "titulo": "ReDoc operativo",
+  "descripcion": "drf-yasg en /redoc/: documentación de lectura del mismo esquema OpenAPI.",
+  "url": "http://127.0.0.1:8001/redoc/",
+  "criterio": "Documentación · ReDoc"
+ },
+ {
+  "archivo": "24_openapi_json.jpg",
+  "titulo": "Esquema OpenAPI en JSON",
+  "descripcion": "GET /swagger.json entrega el esquema OpenAPI 2.0 que usan Swagger y ReDoc.",
+  "url": "http://127.0.0.1:8001/swagger.json",
+  "criterio": "Documentación · documentación automática de endpoints"
+ }
+]

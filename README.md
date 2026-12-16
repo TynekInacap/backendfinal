@@ -441,19 +441,27 @@ Backend3/
 ├── sql/                   # 01 base de datos, 02 usuario y permisos MySQL, 03 consultas de grupos y permisos
 ├── .env.example
 ├── requirements.txt
-├── evidencias/capturas/   # capturas originales (navegador + terminal)
-└── evidencias.pdf         # evidencias de la evaluación
+├── evidencias/
+│   ├── capturas_eva4/     # capturas de la Evaluación 4 (navegador + terminal)
+│   └── capturas/          # capturas de la Evaluación 3
+└── evidencias.pdf         # evidencias de las evaluaciones 4 y 3
 ```
 
 ---
 
 ## Evidencias
 
-`evidencias.pdf`, junto a este README, reúne las capturas de la Evaluación 4. Cada una muestra la URL en el navegador y el terminal del servidor con la solicitud HTTP y su código de respuesta:
+`evidencias.pdf`, junto a este README, reúne 24 capturas de la Evaluación 4, tomadas con MySQL. Cada una muestra la URL en el navegador y el terminal del servidor con la solicitud HTTP y su código de respuesta:
 
-- Inicio de sesión y cierre de sesión.
-- Acceso autorizado y acceso denegado por permisos (403).
-- Administración de grupos y de permisos.
-- Swagger y ReDoc operativos.
+| Evidencia obligatoria | Capturas |
+|---|---|
+| Inicio de sesión y redirección | 1 a 3 (`usuario`) |
+| Cierre de sesión | 8 |
+| Acceso autorizado | 4, 5 (`usuario` crea un ticket) y 9 (`tecnico` ve todos los tickets) |
+| Acceso denegado por permisos (403) | 6 (`/grupos/`), 7 (`/categorias/crear/`) y 10 (`tecnico` intenta eliminar un ticket) |
+| Administración de grupos | 11, 12, 14, 17 y 18 (`admin`) |
+| Administración de permisos | 13, 15, 16 y 19 (Django admin) |
+| Swagger operativo | 20 a 22 (parámetros, ejecución con respuesta 200 y respuestas documentadas) |
+| ReDoc operativo | 23, y el esquema `/swagger.json` en la 24 |
 
-Las capturas originales están en `evidencias/capturas/`.
+Al final del PDF, como anexo, siguen las 36 capturas de la Evaluación 3 (A1 a A36). Las imágenes originales están en `evidencias/capturas_eva4/` y `evidencias/capturas/`.
