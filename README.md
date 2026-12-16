@@ -72,11 +72,11 @@ El proyecto es acumulativo y mantiene todo lo de las evaluaciones anteriores:
 5. **Crear la base de datos MySQL** (iniciar WAMP primero): ejecutar como root, en orden:
 
    ```
-   sql/01_crear_base_datos.sql
-   sql/02_crear_usuario_y_permisos.sql
+   scripts_sql/01_crear_base_datos.sql
+   scripts_sql/02_crear_usuario_y_permisos.sql
    ```
 
-   Después de migrar se puede ejecutar `sql/03_consultar_grupos_y_permisos.sql` para revisar en MySQL los grupos, sus permisos, los usuarios y las sesiones activas.
+   Después de migrar se puede ejecutar `scripts_sql/03_consultar_grupos_y_permisos.sql` para revisar en MySQL los grupos, sus permisos, los usuarios y las sesiones activas.
 
    > Para desarrollo sin MySQL se puede usar `DB_ENGINE=sqlite3` en el `.env`.
 
@@ -438,7 +438,7 @@ Backend3/
 │   │   └── soporte/       (ticket/, categoria/, comentario/, historial/, grupo/)
 │   └── tests.py
 ├── static/css/estilos.css
-├── sql/                   # 01 base de datos, 02 usuario y permisos MySQL, 03 consultas de grupos y permisos
+├── scripts_sql/           # 01 base de datos, 02 usuario y permisos MySQL, 03 consultas de grupos y permisos
 ├── .env.example
 ├── requirements.txt
 ├── evidencias/
